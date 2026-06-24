@@ -1,0 +1,128 @@
+{% extends 'recognition/base.html' %}
+{% load static %}
+
+{% block title %}FaceAtten — Attendance Overview{% endblock %}
+
+{% block body %}
+<div class="layout-wrapper">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🧠</div>
+      <h2>FaceAtten</h2>
+      <span>Admin Panel</span>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-label">Management</div>
+      <a href="{% url 'register' %}" class="nav-item" id="nav-register"><span class="nav-icon"><i class="fa fa-user-plus"></i></span>Register Employee</a>
+      <a href="{% url 'add-photos' %}" class="nav-item" id="nav-add-photos"><span class="nav-icon"><i class="fa fa-camera"></i></span>Add Face Photos</a>
+      <a href="{% url 'train' %}" class="nav-item" id="nav-train"><span class="nav-icon"><i class="fa fa-brain"></i></span>Train Model</a>
+      <div class="nav-label" style="margin-top:8px;">Reports</div>
+      <a href="{% url 'view-attendance-home' %}" class="nav-item active" id="nav-overview"><span class="nav-icon"><i class="fa fa-house"></i></span>Overview</a>
+      <a href="{% url 'view-attendance-employee' %}" class="nav-item" id="nav-by-emp"><span class="nav-icon"><i class="fa fa-user"></i></span>By Employee</a>
+      <a href="{% url 'view-attendance-date' %}" class="nav-item" id="nav-by-date"><span class="nav-icon"><i class="fa fa-calendar"></i></span>By Date</a>
+    </nav>
+    <div class="sidebar-footer">
+      <a href="{% url 'dashboard' %}" class="nav-item" id="nav-back"><span class="nav-icon"><i class="fa fa-arrow-left"></i></span>Back to Dashboard</a>
+      <a href="{% url 'logout' %}" class="nav-item" id="nav-logout" style="color:var(--danger);margin-top:4px;"><span class="nav-icon"><i class="fa fa-power-off"></i></span>Logout</a>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main-content">
+    <div class="topbar">
+      <div class="topbar-title">Attendance Overview</div>
+      <div class="topbar-right">
+        <a href="{% url 'view-attendance-employee' %}" class="btn btn-ghost" style="padding:8px 16px;font-size:13px;" id="btn-by-emp"><i class="fa fa-user"></i>By Employee</a>
+        <a href="{% url 'view-attendance-date' %}" class="btn btn-ghost" style="padding:8px 16px;font-size:13px;" id="btn-by-date"><i class="fa fa-calendar"></i>By Date</a>
+        <div class="topbar-avatar">A</div>
+      </div>
+    </div>
+
+    <div class="page-body">
+
+      <!-- Header -->
+      <div class="page-header animate-in">
+        <h1>Today's Statistics</h1>
+        <p>Real-time attendance snapshot for today</p>
+      </div>
+
+      <!-- Stat Cards -->
+      <div class="grid-4 animate-in-delay-1" style="margin-bottom:32px;">
+
+        <div class="stat-card accent">
+          <div class="stat-icon">👥</div>
+          <div class="stat-label">Total Employees</div>
+          <div class="stat-value">{{ total_num_of_emp }}</div>
+        </div>
+
+        <div class="stat-card cyan">
+          <div class="stat-icon">✅</div>
+          <div class="stat-label">Present Today</div>
+          <div class="stat-value">{{ emp_present_today }}</div>
+        </div>
+
+        <div class="stat-card danger">
+          <div class="stat-icon">❌</div>
+          <div class="stat-label">Absent Today</div>
+          <div class="stat-value">{% widthratio emp_present_today total_num_of_emp 1 as x %}{{ total_num_of_emp|add:"-"|add:emp_present_today }}</div>
+        </div>
+
+        <div class="stat-card success">
+          <div class="stat-icon">📈</div>
+          <div class="stat-label">Attendance Rate</div>
+          <div class="stat-value" style="font-size:32px;">
+            {% if total_num_of_emp %}
+              {% widthratio emp_present_today total_num_of_emp 100 %}%
+            {% else %}0%{% endif %}
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Charts -->
+      <div class="section-header animate-in-delay-2">
+        <div>
+          <div class="section-title">Weekly Attendance Trend</div>
+          <div class="section-subtitle">Number of employees present each day</div>
+        </div>
+      </div>
+
+      <div class="grid-2 animate-in-delay-3">
+
+        <div class="glass-card no-hover" style="padding:0;overflow:hidden;">
+          <div style="padding:20px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;">
+            <div style="width:8px;height:8px;border-radius:50%;background:var(--muted-2);"></div>
+            <div style="font-weight:700;font-size:15px;">Last Week</div>
+          </div>
+          <div style="padding:20px;">
+            <img src="{% static 'recognition/img/attendance_graphs/last_week/1.png' %}"
+                 alt="Last week trend"
+                 style="width:100%;border-radius:10px;"
+                 onerror="this.parentElement.innerHTML='<div style=\'height:160px;display:flex;align-items:center;justify-content:center;color:var(--muted-2);font-size:13px;\'>No data available</div>';">
+          </div>
+          <div class="chart-label">Employees present each day — last week</div>
+        </div>
+
+        <div class="glass-card no-hover" style="padding:0;overflow:hidden;">
+          <div style="padding:20px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;">
+            <div style="width:8px;height:8px;border-radius:50%;background:var(--accent);"></div>
+            <div style="font-weight:700;font-size:15px;">This Week</div>
+          </div>
+          <div style="padding:20px;">
+            <img src="{% static 'recognition/img/attendance_graphs/this_week/1.png' %}"
+                 alt="This week trend"
+                 style="width:100%;border-radius:10px;"
+                 onerror="this.parentElement.innerHTML='<div style=\'height:160px;display:flex;align-items:center;justify-content:center;color:var(--muted-2);font-size:13px;\'>No data available</div>';">
+          </div>
+          <div class="chart-label">Employees present each day — this week</div>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+</div>
+{% endblock %}

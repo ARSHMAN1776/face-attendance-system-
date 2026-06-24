@@ -1,0 +1,82 @@
+{% load static %}
+{% load crispy_forms_tags %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FaceAtten — Register Employee</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="{% static 'recognition/css/style.css' %}">
+</head>
+<body>
+<div class="bg-animated"></div>
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+
+<div class="auth-wrapper">
+
+  <!-- Left panel -->
+  <div class="auth-panel">
+    <div class="panel-logo">👤</div>
+    <h1>Register New<br>Employee</h1>
+    <p>Add a new employee to the system. After registration, capture their face photos and train the model.</p>
+
+    <div class="features">
+      <div class="feature-item">
+        <div class="feature-icon">1️⃣</div>
+        <div class="feature-text">Register with username &amp; password</div>
+      </div>
+      <div class="feature-item">
+        <div class="feature-icon">2️⃣</div>
+        <div class="feature-text">Add face photos via webcam (300 shots)</div>
+      </div>
+      <div class="feature-item">
+        <div class="feature-icon">3️⃣</div>
+        <div class="feature-text">Train the model — ready to mark attendance</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right panel -->
+  <div class="auth-form-panel">
+    <div class="auth-form-box animate-in">
+
+      <div style="margin-bottom:32px;">
+        <div style="width:48px;height:48px;background:linear-gradient(135deg,#22d3ee,#6366f1);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:24px;margin-bottom:20px;box-shadow:0 8px 24px rgba(34,211,238,0.4);">➕</div>
+        <h2>New Employee</h2>
+        <div class="auth-subtitle">Fill in the details to register a new employee account</div>
+      </div>
+
+      <form method="POST" id="register-form">
+        {% csrf_token %}
+        {{ form|crispy }}
+        <button type="submit" class="btn btn-cyan btn-full btn-lg" style="margin-top:8px;" id="register-submit-btn">
+          <i class="fa fa-user-plus"></i>
+          Register Employee
+        </button>
+      </form>
+
+      <div class="divider"></div>
+      <p style="text-align:center;font-size:13px;color:var(--muted);">
+        <a href="{% url 'dashboard' %}" class="auth-link"><i class="fa fa-arrow-left" style="font-size:11px;"></i> Back to Dashboard</a>
+      </p>
+
+    </div>
+  </div>
+
+</div>
+
+{% if messages %}
+<div id="flash-container" style="position:fixed;bottom:24px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:10px;max-width:380px;">
+  {% for message in messages %}
+  <div class="alert alert-{{ message.tags }}" style="box-shadow:0 8px 32px rgba(0,0,0,0.4);">
+    <i class="fa fa-circle-info"></i>{{ message }}
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+</body>
+</html>

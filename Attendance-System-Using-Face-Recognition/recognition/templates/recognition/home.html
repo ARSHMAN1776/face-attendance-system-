@@ -1,0 +1,67 @@
+{% extends 'recognition/base.html' %}
+{% load static %}
+
+{% block title %}FaceAtten — Home{% endblock %}
+
+{% block body %}
+<div class="hero-section">
+
+  <div class="hero-badge animate-in">
+    <i class="fa fa-shield-halved"></i>
+    AI-Powered Attendance System
+  </div>
+
+  <h1 class="hero-title animate-in-delay-1">
+    Smart Attendance<br>
+    with <span class="gradient-text">Face Recognition</span>
+  </h1>
+
+  <p class="hero-desc animate-in-delay-2">
+    Mark your attendance instantly using your face. No cards, no PINs — just look at the camera and you're done.
+  </p>
+
+  <div class="hero-cards">
+
+    <a href="{% url 'mark-your-attendance' %}" class="action-card green animate-in-delay-2" id="btn-time-in">
+      <div class="card-icon">🟢</div>
+      <h3>Time In</h3>
+      <p>Scan your face to mark arrival</p>
+      <span class="arrow">→</span>
+    </a>
+
+    <a href="{% url 'mark-your-attendance-out' %}" class="action-card red animate-in-delay-3" id="btn-time-out">
+      <div class="card-icon">🔴</div>
+      <h3>Time Out</h3>
+      <p>Scan your face to mark departure</p>
+      <span class="arrow">→</span>
+    </a>
+
+    <a href="{% url 'login' %}" class="action-card indigo animate-in-delay-4" id="btn-login">
+      <div class="card-icon">🔐</div>
+      <h3>Log In</h3>
+      <p>Admin &amp; employee portal access</p>
+      <span class="arrow">→</span>
+    </a>
+
+  </div>
+
+  <!-- bottom info bar -->
+  <div style="margin-top:64px;display:flex;align-items:center;gap:32px;animation:fadeInUp 0.6s ease 0.5s both;">
+    <div style="text-align:center;">
+      <div style="font-size:22px;font-weight:800;color:#818cf8;">99.2%</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:4px;">Accuracy Rate</div>
+    </div>
+    <div style="width:1px;height:40px;background:var(--border);"></div>
+    <div style="text-align:center;">
+      <div style="font-size:22px;font-weight:800;color:#22d3ee;">< 1s</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:4px;">Recognition Speed</div>
+    </div>
+    <div style="width:1px;height:40px;background:var(--border);"></div>
+    <div style="text-align:center;">
+      <div style="font-size:22px;font-weight:800;color:#4ade80;">Real-time</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:4px;">Live Detection</div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

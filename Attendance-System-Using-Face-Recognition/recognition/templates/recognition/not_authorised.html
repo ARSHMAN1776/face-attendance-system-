@@ -1,0 +1,26 @@
+{% extends 'recognition/base.html' %}
+{% load static %}
+
+{% block title %}FaceAtten — Not Authorised{% endblock %}
+
+{% block body %}
+<div class="error-page">
+  <div class="error-code animate-in">403</div>
+  <div class="error-title animate-in-delay-1">Access Denied</div>
+  <div class="error-desc animate-in-delay-2">
+    You don't have permission to access this page. This area is restricted to admin users only.
+  </div>
+  <div style="display:flex;gap:16px;animation:fadeInUp 0.5s ease 0.3s both;" class="animate-in-delay-3">
+    <a href="{% url 'dashboard' %}" class="btn btn-primary btn-lg" id="btn-dashboard">
+      <i class="fa fa-house"></i>
+      Go to Dashboard
+    </a>
+    <a href="{% url 'home' %}" class="btn btn-ghost btn-lg" id="btn-home">
+      <i class="fa fa-arrow-left"></i>
+      Back to Home
+    </a>
+  </div>
+  <!-- Decorative icon -->
+  <div style="margin-top:60px;opacity:0.08;font-size:180px;line-height:1;animation:fadeIn 0.8s ease 0.5s both;user-select:none;">🛡️</div>
+</div>
+{% endblock %}

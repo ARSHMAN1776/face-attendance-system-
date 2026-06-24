@@ -1,0 +1,120 @@
+{% extends 'recognition/base.html' %}
+{% load static %}
+
+{% block title %}FaceAtten — Train Model{% endblock %}
+
+{% block body %}
+<div class="layout-wrapper">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🧠</div>
+      <h2>FaceAtten</h2>
+      <span>Admin Panel</span>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-label">Management</div>
+      <a href="{% url 'register' %}" class="nav-item" id="nav-register"><span class="nav-icon"><i class="fa fa-user-plus"></i></span>Register Employee</a>
+      <a href="{% url 'add-photos' %}" class="nav-item" id="nav-add-photos"><span class="nav-icon"><i class="fa fa-camera"></i></span>Add Face Photos</a>
+      <a href="{% url 'train' %}" class="nav-item active" id="nav-train"><span class="nav-icon"><i class="fa fa-brain"></i></span>Train Model</a>
+      <div class="nav-label" style="margin-top:8px;">Reports</div>
+      <a href="{% url 'view-attendance-home' %}" class="nav-item" id="nav-reports"><span class="nav-icon"><i class="fa fa-chart-bar"></i></span>Attendance Reports</a>
+    </nav>
+    <div class="sidebar-footer">
+      <a href="{% url 'dashboard' %}" class="nav-item" id="nav-back"><span class="nav-icon"><i class="fa fa-arrow-left"></i></span>Back to Dashboard</a>
+      <a href="{% url 'logout' %}" class="nav-item" id="nav-logout" style="color:var(--danger);margin-top:4px;"><span class="nav-icon"><i class="fa fa-power-off"></i></span>Logout</a>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main-content">
+    <div class="topbar">
+      <div class="topbar-title">Train Recognition Model</div>
+      <div class="topbar-right">
+        <div class="topbar-avatar">A</div>
+      </div>
+    </div>
+
+    <div class="page-body">
+
+      <div class="page-header animate-in">
+        <h1>Model Training</h1>
+        <p>Train the SVM classifier on all captured face datasets. This may take up to 5 minutes.</p>
+      </div>
+
+      <div class="grid-2 animate-in-delay-1" style="max-width:900px;align-items:start;">
+
+        <!-- Status card -->
+        <div class="glass-card no-hover" style="padding:36px;">
+          <div style="text-align:center;margin-bottom:28px;">
+            <div style="font-size:56px;margin-bottom:16px;animation:pulse-glow 2s infinite;">🧠</div>
+            <div style="font-size:20px;font-weight:700;margin-bottom:8px;">SVM Classifier</div>
+            <div style="font-size:13px;color:var(--muted);">Linear SVM trained on 128-dim face embeddings</div>
+          </div>
+
+          {% if messages %}
+          <div style="margin-bottom:20px;">
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags }}">
+              <i class="fa fa-circle-info"></i>{{ message }}
+            </div>
+            {% endfor %}
+          </div>
+          {% endif %}
+
+          <div style="display:flex;flex-direction:column;gap:12px;font-size:13px;color:var(--muted);margin-bottom:28px;">
+            <div style="display:flex;align-items:center;gap:10px;padding:12px;background:var(--surface);border-radius:10px;border:1px solid var(--border);">
+              <i class="fa fa-check-circle" style="color:var(--success);"></i>
+              Extract 128-dim face embeddings (face_recognition)
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;padding:12px;background:var(--surface);border-radius:10px;border:1px solid var(--border);">
+              <i class="fa fa-check-circle" style="color:var(--success);"></i>
+              Encode class labels (sklearn LabelEncoder)
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;padding:12px;background:var(--surface);border-radius:10px;border:1px solid var(--border);">
+              <i class="fa fa-check-circle" style="color:var(--success);"></i>
+              Train Linear SVM + generate t-SNE visualization
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;padding:12px;background:var(--surface);border-radius:10px;border:1px solid var(--border);">
+              <i class="fa fa-check-circle" style="color:var(--success);"></i>
+              Save model to <code style="font-size:11px;color:var(--accent-2);">svc.sav</code> + <code style="font-size:11px;color:var(--accent-2);">classes.npy</code>
+            </div>
+          </div>
+
+          <div class="glass-card no-hover" style="padding:16px;border-color:rgba(245,158,11,0.2);background:rgba(245,158,11,0.06);display:flex;align-items:flex-start;gap:12px;margin-bottom:0;">
+            <i class="fa fa-triangle-exclamation" style="color:#fbbf24;margin-top:2px;"></i>
+            <div style="font-size:12px;color:var(--muted);line-height:1.6;">
+              The server will be unresponsive for up to <strong style="color:#fbbf24;">5 minutes</strong> during training. Do not close the browser.
+            </div>
+          </div>
+        </div>
+
+        <!-- Visualization card -->
+        <div>
+          <div class="glass-card no-hover" style="padding:0;overflow:hidden;">
+            <div style="padding:20px 24px;border-bottom:1px solid var(--border);">
+              <div style="font-weight:700;font-size:15px;">t-SNE Visualization</div>
+              <div style="font-size:12px;color:var(--muted);margin-top:4px;">Face embedding clusters after last training</div>
+            </div>
+            <img src="{% static 'recognition/img/training_visualisation.png' %}"
+                 alt="t-SNE visualization"
+                 style="width:100%;display:block;"
+                 onerror="this.style.display='none';document.getElementById('no-vis').style.display='flex';">
+            <div id="no-vis" style="display:none;height:200px;align-items:center;justify-content:center;flex-direction:column;gap:12px;color:var(--muted);">
+              <i class="fa fa-chart-scatter" style="font-size:32px;opacity:0.3;"></i>
+              <div style="font-size:13px;">Train the model to generate visualization</div>
+            </div>
+            <div style="padding:14px 24px;font-size:12px;color:var(--muted);text-align:center;border-top:1px solid var(--border);">
+              Each color represents one employee's face cluster
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+</div>
+{% endblock %}

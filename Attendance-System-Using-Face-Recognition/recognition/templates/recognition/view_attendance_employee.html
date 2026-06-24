@@ -1,0 +1,141 @@
+{% extends 'recognition/base.html' %}
+{% load static %}
+{% load crispy_forms_tags %}
+
+{% block title %}FaceAtten — Attendance by Employee{% endblock %}
+
+{% block body %}
+<div class="layout-wrapper">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🧠</div>
+      <h2>FaceAtten</h2>
+      <span>Admin Panel</span>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-label">Management</div>
+      <a href="{% url 'register' %}" class="nav-item" id="nav-register"><span class="nav-icon"><i class="fa fa-user-plus"></i></span>Register Employee</a>
+      <a href="{% url 'add-photos' %}" class="nav-item" id="nav-add-photos"><span class="nav-icon"><i class="fa fa-camera"></i></span>Add Face Photos</a>
+      <a href="{% url 'train' %}" class="nav-item" id="nav-train"><span class="nav-icon"><i class="fa fa-brain"></i></span>Train Model</a>
+      <div class="nav-label" style="margin-top:8px;">Reports</div>
+      <a href="{% url 'view-attendance-home' %}" class="nav-item" id="nav-overview"><span class="nav-icon"><i class="fa fa-house"></i></span>Overview</a>
+      <a href="{% url 'view-attendance-employee' %}" class="nav-item active" id="nav-by-emp"><span class="nav-icon"><i class="fa fa-user"></i></span>By Employee</a>
+      <a href="{% url 'view-attendance-date' %}" class="nav-item" id="nav-by-date"><span class="nav-icon"><i class="fa fa-calendar"></i></span>By Date</a>
+    </nav>
+    <div class="sidebar-footer">
+      <a href="{% url 'dashboard' %}" class="nav-item" id="nav-back"><span class="nav-icon"><i class="fa fa-arrow-left"></i></span>Back to Dashboard</a>
+      <a href="{% url 'logout' %}" class="nav-item" id="nav-logout" style="color:var(--danger);margin-top:4px;"><span class="nav-icon"><i class="fa fa-power-off"></i></span>Logout</a>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main-content">
+    <div class="topbar">
+      <div class="topbar-title">Attendance by Employee</div>
+      <div class="topbar-right">
+        <a href="{% url 'view-attendance-home' %}" class="btn btn-ghost" style="padding:8px 16px;font-size:13px;" id="btn-overview"><i class="fa fa-house"></i>Overview</a>
+        <div class="topbar-avatar">A</div>
+      </div>
+    </div>
+
+    <div class="page-body">
+
+      <div class="page-header animate-in">
+        <h1>Attendance by Employee</h1>
+        <p>Select an employee and time range to view their detailed attendance log</p>
+      </div>
+
+      <!-- Filter Card -->
+      <div class="glass-card no-hover animate-in-delay-1" style="padding:28px;max-width:560px;margin-bottom:32px;">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;">
+          <div style="width:40px;height:40px;background:rgba(34,211,238,0.12);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;">👤</div>
+          <div>
+            <div style="font-weight:700;">Select Employee &amp; Duration</div>
+            <div style="font-size:12px;color:var(--muted);">Filter by username and date range</div>
+          </div>
+        </div>
+        <form method="POST" id="emp-filter-form">
+          {% csrf_token %}
+          {{ form|crispy }}
+          <button type="submit" class="btn btn-primary btn-full" style="margin-top:8px;" id="emp-filter-submit">
+            <i class="fa fa-magnifying-glass"></i>
+            View Records
+          </button>
+        </form>
+      </div>
+
+      <!-- Results Table -->
+      {% if qs %}
+      <div class="animate-in-delay-2">
+        <div class="section-header" style="margin-bottom:16px;">
+          <div>
+            <div class="section-title">Attendance Records</div>
+            <div class="section-subtitle">{{ qs|length }} record{% if qs|length != 1 %}s{% endif %} found</div>
+          </div>
+        </div>
+
+        <div class="glass-card no-hover" style="padding:0;overflow:hidden;margin-bottom:28px;">
+          <div style="overflow-x:auto;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Employee</th>
+                  <th>Status</th>
+                  <th>Time In</th>
+                  <th>Time Out</th>
+                  <th>Hours Worked</th>
+                  <th>Break Hours</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for item in qs %}
+                <tr>
+                  <td style="font-weight:500;">{{ item.date }}</td>
+                  <td>
+                    <div style="display:flex;align-items:center;gap:10px;">
+                      <div style="width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#6366f1,#22d3ee);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;flex-shrink:0;">{{ item.user.username|first|upper }}</div>
+                      {{ item.user.username }}
+                    </div>
+                  </td>
+                  <td>
+                    {% if item.present %}
+                    <span class="badge badge-present"><i class="fa fa-check"></i> Present</span>
+                    {% else %}
+                    <span class="badge badge-absent"><i class="fa fa-xmark"></i> Absent</span>
+                    {% endif %}
+                  </td>
+                  <td style="color:var(--muted);">{% if item.time_in %}{{ item.time_in }}{% else %}—{% endif %}</td>
+                  <td style="color:var(--muted);">{% if item.time_out %}{{ item.time_out }}{% else %}—{% endif %}</td>
+                  <td><span class="badge badge-accent">{{ item.hours }}</span></td>
+                  <td style="color:var(--muted);">{{ item.break_hours }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Chart -->
+        <div class="glass-card no-hover" style="padding:0;overflow:hidden;">
+          <div style="padding:20px 24px;border-bottom:1px solid var(--border);">
+            <div style="font-weight:700;font-size:15px;">Hours Worked per Day</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:4px;">Bar chart for selected employee over the date range</div>
+          </div>
+          <div style="padding:20px;">
+            <img src="{% static 'recognition/img/attendance_graphs/hours_vs_date/1.png' %}"
+                 alt="Hours per day"
+                 style="width:100%;border-radius:10px;"
+                 onerror="this.parentElement.innerHTML='<div style=\'height:160px;display:flex;align-items:center;justify-content:center;color:var(--muted-2);font-size:13px;\'>No chart data</div>';">
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+    </div>
+  </div>
+
+</div>
+{% endblock %}

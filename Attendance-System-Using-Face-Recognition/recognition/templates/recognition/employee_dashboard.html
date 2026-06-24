@@ -1,0 +1,119 @@
+{% extends 'recognition/base.html' %}
+{% load static %}
+
+{% block title %}FaceAtten — My Dashboard{% endblock %}
+
+{% block body %}
+<div class="layout-wrapper">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🧠</div>
+      <h2>FaceAtten</h2>
+      <span>Employee Portal</span>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-label">My Attendance</div>
+
+      <a href="{% url 'view-my-attendance-employee-login' %}" class="nav-item" id="nav-my-attendance">
+        <span class="nav-icon"><i class="fa fa-calendar-check"></i></span>
+        View My Attendance
+      </a>
+
+      <div class="nav-label" style="margin-top:8px;">Scan</div>
+
+      <a href="{% url 'mark-your-attendance' %}" class="nav-item" id="nav-time-in">
+        <span class="nav-icon"><i class="fa fa-clock"></i></span>
+        Mark Time In
+      </a>
+
+      <a href="{% url 'mark-your-attendance-out' %}" class="nav-item" id="nav-time-out">
+        <span class="nav-icon"><i class="fa fa-right-from-bracket"></i></span>
+        Mark Time Out
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <a href="{% url 'logout' %}" class="nav-item" id="nav-logout" style="color:var(--danger);">
+        <span class="nav-icon"><i class="fa fa-power-off"></i></span>
+        Logout
+      </a>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main-content">
+    <div class="topbar">
+      <div class="topbar-title">My Dashboard</div>
+      <div class="topbar-right">
+        <span style="font-size:13px;color:var(--muted);">Welcome,</span>
+        <span style="font-size:14px;font-weight:600;">{{ user.username }}</span>
+        <div class="topbar-avatar">{{ user.username|first|upper }}</div>
+      </div>
+    </div>
+
+    <div class="page-body">
+
+      <!-- Welcome Banner -->
+      <div class="glass-card no-hover animate-in" style="padding:32px;margin-bottom:32px;background:linear-gradient(135deg,rgba(99,102,241,0.12),rgba(34,211,238,0.06));border-color:rgba(99,102,241,0.2);">
+        <div style="display:flex;align-items:center;gap:20px;">
+          <div style="width:64px;height:64px;border-radius:16px;background:linear-gradient(135deg,#6366f1,#22d3ee);display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800;color:#fff;box-shadow:0 8px 24px rgba(99,102,241,0.4);">{{ user.username|first|upper }}</div>
+          <div>
+            <div style="font-size:22px;font-weight:800;margin-bottom:4px;">Hello, {{ user.username }}! 👋</div>
+            <div style="font-size:14px;color:var(--muted);">Ready to mark your attendance today?</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="section-header animate-in-delay-1">
+        <div>
+          <div class="section-title">Quick Actions</div>
+          <div class="section-subtitle">Start face scan or view your attendance report</div>
+        </div>
+      </div>
+
+      <div class="grid-3 animate-in-delay-2">
+
+        <a href="{% url 'mark-your-attendance' %}" class="action-card green" id="emp-time-in">
+          <div class="card-icon">🟢</div>
+          <h3>Mark Time In</h3>
+          <p>Start webcam and scan your face to mark arrival</p>
+          <span class="arrow">→</span>
+        </a>
+
+        <a href="{% url 'mark-your-attendance-out' %}" class="action-card red" id="emp-time-out">
+          <div class="card-icon">🔴</div>
+          <h3>Mark Time Out</h3>
+          <p>Scan your face to record your departure time</p>
+          <span class="arrow">→</span>
+        </a>
+
+        <a href="{% url 'view-my-attendance-employee-login' %}" class="action-card indigo" id="emp-reports">
+          <div class="card-icon">📊</div>
+          <h3>My Reports</h3>
+          <p>View your personal attendance history and hours worked</p>
+          <span class="arrow">→</span>
+        </a>
+
+      </div>
+
+      <!-- Info card -->
+      <div class="glass-card no-hover animate-in-delay-3" style="margin-top:32px;padding:24px;display:flex;align-items:flex-start;gap:16px;">
+        <div style="font-size:24px;margin-top:2px;">💡</div>
+        <div>
+          <div style="font-weight:600;margin-bottom:6px;">How it works</div>
+          <div style="font-size:13px;color:var(--muted);line-height:1.7;">
+            Click <strong style="color:var(--text);">Mark Time In</strong> when you arrive, and <strong style="color:var(--text);">Mark Time Out</strong> when you leave.
+            The webcam will open and automatically detect your face. Make sure your face is well-lit and centered in the frame.
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+{% endblock %}
