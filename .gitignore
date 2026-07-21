@@ -118,7 +118,9 @@ celerybeat.pid
 *.sage.py
 
 # Environments
-# .env
+.env
+.env.*
+!.env.example
 .env/
 .venv/
 Attendance-System-Using-Face-Recognition/env/
