@@ -3,6 +3,10 @@
 
 {% block title %}FaceAtten — Attendance Overview{% endblock %}
 
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+
 {% block body %}
 <div class="layout-wrapper">
 
@@ -14,18 +18,51 @@
       <span>Admin Panel</span>
     </div>
     <nav class="sidebar-nav">
-      <div class="nav-label">Management</div>
-      <a href="{% url 'register' %}" class="nav-item" id="nav-register"><span class="nav-icon"><i class="fa fa-user-plus"></i></span>Register Employee</a>
-      <a href="{% url 'add-photos' %}" class="nav-item" id="nav-add-photos"><span class="nav-icon"><i class="fa fa-camera"></i></span>Add Face Photos</a>
-      <a href="{% url 'train' %}" class="nav-item" id="nav-train"><span class="nav-icon"><i class="fa fa-brain"></i></span>Train Model</a>
-      <div class="nav-label" style="margin-top:8px;">Reports</div>
-      <a href="{% url 'view-attendance-home' %}" class="nav-item active" id="nav-overview"><span class="nav-icon"><i class="fa fa-house"></i></span>Overview</a>
-      <a href="{% url 'view-attendance-employee' %}" class="nav-item" id="nav-by-emp"><span class="nav-icon"><i class="fa fa-user"></i></span>By Employee</a>
-      <a href="{% url 'view-attendance-date' %}" class="nav-item" id="nav-by-date"><span class="nav-icon"><i class="fa fa-calendar"></i></span>By Date</a>
+
+      <a href="{% url 'dashboard' %}" class="nav-item" id="nav-dashboard">
+        <span class="nav-icon"><i class="fa fa-gauge"></i></span>Dashboard
+      </a>
+
+      <div class="nav-group">
+        <div class="nav-group-header">
+          <span class="nav-group-icon"><i class="fa fa-clock"></i></span>Attendance
+        </div>
+        <div class="nav-group-body">
+          <a href="{% url 'mark-your-attendance' %}" class="nav-item nav-sub" id="nav-time-in"><span class="nav-icon"><i
+                class="fa fa-right-to-bracket"></i></span>Mark Time In</a>
+          <a href="{% url 'mark-your-attendance-out' %}" class="nav-item nav-sub" id="nav-time-out"><span
+              class="nav-icon"><i class="fa fa-right-from-bracket"></i></span>Mark Time Out</a>
+        </div>
+      </div>
+
+      <div class="nav-group open">
+        <div class="nav-group-header">
+          <span class="nav-group-icon"><i class="fa fa-chart-bar"></i></span>Reports & Leaves
+        </div>
+        <div class="nav-group-body">
+          <a href="{% url 'view-attendance-home' %}" class="nav-item nav-sub active" id="nav-overview"><span class="nav-icon"><i class="fa fa-house"></i></span>Overview</a>
+          <a href="{% url 'view-attendance-employee' %}" class="nav-item nav-sub" id="nav-by-emp"><span class="nav-icon"><i class="fa fa-user"></i></span>By Employee</a>
+          <a href="{% url 'view-attendance-date' %}" class="nav-item nav-sub" id="nav-by-date"><span class="nav-icon"><i class="fa fa-calendar"></i></span>By Date</a>
+          <a href="{% url 'view-attendance-month' %}" class="nav-item nav-sub" id="nav-by-month"><span class="nav-icon"><i class="fa fa-calendar-days"></i></span>By Month</a>
+          <a href="{% url 'view-leave-requests' %}" class="nav-item nav-sub" id="nav-leaves"><span class="nav-icon"><i class="fa fa-plane-departure"></i></span>Leave Requests</a>
+        </div>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-group-header">
+          <span class="nav-group-icon"><i class="fa fa-users"></i></span>Employees
+        </div>
+        <div class="nav-group-body">
+          <a href="{% url 'register' %}" class="nav-item nav-sub" id="nav-register"><span class="nav-icon"><i
+                class="fa fa-user-plus"></i></span>Register New Person</a>
+          <a href="{% url 'add-photos' %}" class="nav-item nav-sub" id="nav-photos"><span class="nav-icon"><i
+                class="fa fa-camera"></i></span>Add Face Photos</a>
+        </div>
+      </div>
+
     </nav>
     <div class="sidebar-footer">
-      <a href="{% url 'dashboard' %}" class="nav-item" id="nav-back"><span class="nav-icon"><i class="fa fa-arrow-left"></i></span>Back to Dashboard</a>
-      <a href="{% url 'logout' %}" class="nav-item" id="nav-logout" style="color:var(--danger);margin-top:4px;"><span class="nav-icon"><i class="fa fa-power-off"></i></span>Logout</a>
+      <form method="post" action="{% url 'logout' %}" style="margin:0;">{% csrf_token %}<button type="submit" class="nav-item" id="nav-logout" style="color:var(--danger);background:none;border:none;width:100%;cursor:pointer;font:inherit;text-align:left;"><span class="nav-icon"><i class="fa fa-power-off"></i></span>Logout</button></form>
     </div>
   </aside>
 
@@ -34,89 +71,182 @@
     <div class="topbar">
       <div class="topbar-title">Attendance Overview</div>
       <div class="topbar-right">
-        <a href="{% url 'view-attendance-employee' %}" class="btn btn-ghost" style="padding:8px 16px;font-size:13px;" id="btn-by-emp"><i class="fa fa-user"></i>By Employee</a>
-        <a href="{% url 'view-attendance-date' %}" class="btn btn-ghost" style="padding:8px 16px;font-size:13px;" id="btn-by-date"><i class="fa fa-calendar"></i>By Date</a>
+        <span style="font-size:12px;color:var(--muted);">{{ today_str }}</span>
+        <a href="{% url 'view-attendance-employee' %}" class="btn btn-ghost" style="padding:8px 16px;font-size:13px;"
+          id="btn-by-emp"><i class="fa fa-user"></i>By Employee</a>
+        <a href="{% url 'view-attendance-date' %}" class="btn btn-ghost" style="padding:8px 16px;font-size:13px;"
+          id="btn-by-date"><i class="fa fa-calendar"></i>By Date</a>
         <div class="topbar-avatar">A</div>
       </div>
     </div>
 
     <div class="page-body">
 
-      <!-- Header -->
-      <div class="page-header animate-in">
-        <h1>Today's Statistics</h1>
-        <p>Real-time attendance snapshot for today</p>
-      </div>
-
-      <!-- Stat Cards -->
-      <div class="grid-4 animate-in-delay-1" style="margin-bottom:32px;">
-
+      <!-- KPI Cards -->
+      <div class="grid-4 animate-in" style="margin-bottom:32px;">
         <div class="stat-card accent">
           <div class="stat-icon">👥</div>
           <div class="stat-label">Total Employees</div>
           <div class="stat-value">{{ total_num_of_emp }}</div>
         </div>
-
         <div class="stat-card cyan">
           <div class="stat-icon">✅</div>
           <div class="stat-label">Present Today</div>
           <div class="stat-value">{{ emp_present_today }}</div>
         </div>
-
         <div class="stat-card danger">
           <div class="stat-icon">❌</div>
           <div class="stat-label">Absent Today</div>
-          <div class="stat-value">{% widthratio emp_present_today total_num_of_emp 1 as x %}{{ total_num_of_emp|add:"-"|add:emp_present_today }}</div>
+          <div class="stat-value">{{ absent_today }}</div>
         </div>
-
         <div class="stat-card success">
           <div class="stat-icon">📈</div>
           <div class="stat-label">Attendance Rate</div>
-          <div class="stat-value" style="font-size:32px;">
-            {% if total_num_of_emp %}
-              {% widthratio emp_present_today total_num_of_emp 100 %}%
-            {% else %}0%{% endif %}
+          <div class="stat-value" style="font-size:32px;">{{ rate_today }}%</div>
+        </div>
+      </div>
+
+      <!-- Chart row -->
+      <div class="grid-2 animate-in-delay-1" style="margin-bottom:32px;gap:24px;">
+
+        <!-- Weekly Trend Line Chart -->
+        <div class="glass-card no-hover" style="padding:0;overflow:hidden;">
+          <div
+            style="padding:20px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;">
+            <div style="width:10px;height:10px;border-radius:50%;background:var(--accent);"></div>
+            <div style="font-weight:700;font-size:15px;">Weekly Attendance Trend</div>
+          </div>
+          <div style="padding:20px;">
+            <canvas id="weeklyChart" height="180"></canvas>
+          </div>
+        </div>
+
+        <!-- Today's Donut Chart -->
+        <div class="glass-card no-hover" style="padding:0;overflow:hidden;">
+          <div
+            style="padding:20px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;">
+            <div style="width:10px;height:10px;border-radius:50%;background:#22d3ee;"></div>
+            <div style="font-weight:700;font-size:15px;">Today's Snapshot</div>
+          </div>
+          <div style="padding:24px;display:flex;align-items:center;justify-content:center;gap:40px;">
+            <div style="position:relative;width:160px;height:160px;">
+              <canvas id="donutChart"></canvas>
+              <div
+                style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+                <div style="font-size:28px;font-weight:800;">{{ rate_today }}%</div>
+                <div style="font-size:11px;color:var(--muted);">Present</div>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:14px;">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <div style="width:12px;height:12px;border-radius:3px;background:#22c55e;"></div>
+                <div>
+                  <div style="font-size:13px;color:var(--muted);">Present</div>
+                  <div style="font-size:20px;font-weight:800;">{{ emp_present_today }}</div>
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;">
+                <div style="width:12px;height:12px;border-radius:3px;background:#ef4444;"></div>
+                <div>
+                  <div style="font-size:13px;color:var(--muted);">Absent</div>
+                  <div style="font-size:20px;font-weight:800;">{{ absent_today }}</div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
       </div>
 
-      <!-- Charts -->
-      <div class="section-header animate-in-delay-2">
+      <!-- Top Performers + Recent Activity row -->
+      <div class="grid-2 animate-in-delay-2" style="gap:24px;">
+
+        <!-- Top Performers Table -->
         <div>
-          <div class="section-title">Weekly Attendance Trend</div>
-          <div class="section-subtitle">Number of employees present each day</div>
+          <div class="section-header" style="margin-bottom:16px;">
+            <div>
+              <div class="section-title">🏆 Top Performers This Month</div>
+              <div class="section-subtitle">Ranked by attendance rate</div>
+            </div>
+          </div>
+          <div class="glass-card no-hover" style="padding:0;overflow:hidden;">
+            {% if top_performers %}
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Employee</th>
+                  <th>Days Present</th>
+                  <th>Rate</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for p in top_performers %}
+                <tr>
+                  <td
+                    style="font-weight:700;color:{% if forloop.counter == 1 %}#fbbf24{% elif forloop.counter == 2 %}#94a3b8{% elif forloop.counter == 3 %}#fb923c{% else %}var(--muted){% endif %};">
+                    {% if forloop.counter == 1 %}🥇{% elif forloop.counter == 2 %}🥈{% elif forloop.counter == 3 %}🥉{% else %}{{ forloop.counter }}{% endif %}
+                  </td>
+                  <td>
+                    <div style="display:flex;align-items:center;gap:8px;">
+                      <div
+                        style="width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#6366f1,#22d3ee);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;">
+                        {{ p.username|first|upper }}</div>
+                      {{ p.username }}
+                    </div>
+                  </td>
+                  <td><span class="badge badge-accent">{{ p.days_present }} days</span></td>
+                  <td style="width: 180px;">
+                    <div style="display:flex;align-items:center;gap:8px;">
+                      <div style="flex:1;height:6px;background:rgba(255,255,255,0.06);border-radius:3px;">
+                        <div
+                          style="width:{{ p.rate }}%;height:100%;background:{% if p.rate >= 80 %}#22c55e{% elif p.rate >= 50 %}#f59e0b{% else %}#ef4444{% endif %};border-radius:3px;">
+                        </div>
+                      </div>
+                      <span style="font-size:13px;font-weight:600;{% if p.rate >= 80 %}color:#4ade80{% elif p.rate >= 50 %}color:#fbbf24{% else %}color:#f87171{% endif %};">{{ p.rate }}%</span>
+                    </div>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+            {% else %}
+            <div style="padding:32px;text-align:center;color:var(--muted);font-size:13px;">No attendance data yet this
+              month.</div>
+            {% endif %}
+          </div>
         </div>
-      </div>
 
-      <div class="grid-2 animate-in-delay-3">
-
-        <div class="glass-card no-hover" style="padding:0;overflow:hidden;">
-          <div style="padding:20px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;">
-            <div style="width:8px;height:8px;border-radius:50%;background:var(--muted-2);"></div>
-            <div style="font-weight:700;font-size:15px;">Last Week</div>
+        <!-- Recent Activity -->
+        <div>
+          <div class="section-header" style="margin-bottom:16px;">
+            <div>
+              <div class="section-title">⚡ Recent Scans</div>
+              <div class="section-subtitle">Latest face recognition events</div>
+            </div>
           </div>
-          <div style="padding:20px;">
-            <img src="{% static 'recognition/img/attendance_graphs/last_week/1.png' %}"
-                 alt="Last week trend"
-                 style="width:100%;border-radius:10px;"
-                 onerror="this.parentElement.innerHTML='<div style=\'height:160px;display:flex;align-items:center;justify-content:center;color:var(--muted-2);font-size:13px;\'>No data available</div>';">
+          <div class="glass-card no-hover" style="padding:0;overflow:hidden;">
+            {% if recent_activity %}
+            {% for event in recent_activity %}
+            <div
+              style="display:flex;align-items:center;gap:14px;padding:14px 20px;{% if not forloop.last %}border-bottom:1px solid var(--border);{% endif %}">
+              <div
+                style="width:36px;height:36px;border-radius:50%;background:{% if event.is_out %}rgba(245,158,11,0.15){% else %}rgba(34,197,94,0.12){% endif %};display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:{% if event.is_out %}#fbbf24{% else %}#4ade80{% endif %};flex-shrink:0;">
+                {{ event.username|first|upper }}</div>
+              <div style="flex:1;min-width:0;">
+                <div style="font-weight:600;font-size:14px;">{{ event.username }}</div>
+                <div style="font-size:12px;color:{% if event.is_out %}#fbbf24{% else %}#4ade80{% endif %};">
+                  <i class="fa {% if event.is_out %}fa-right-from-bracket{% else %}fa-right-to-bracket{% endif %}"></i>
+                  {{ event.action }}
+                </div>
+              </div>
+              <div style="font-size:11px;color:var(--muted);white-space:nowrap;">{{ event.timestamp }}</div>
+            </div>
+            {% endfor %}
+            {% else %}
+            <div style="padding:32px;text-align:center;color:var(--muted);font-size:13px;">No scans recorded yet.</div>
+            {% endif %}
           </div>
-          <div class="chart-label">Employees present each day — last week</div>
-        </div>
-
-        <div class="glass-card no-hover" style="padding:0;overflow:hidden;">
-          <div style="padding:20px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;">
-            <div style="width:8px;height:8px;border-radius:50%;background:var(--accent);"></div>
-            <div style="font-weight:700;font-size:15px;">This Week</div>
-          </div>
-          <div style="padding:20px;">
-            <img src="{% static 'recognition/img/attendance_graphs/this_week/1.png' %}"
-                 alt="This week trend"
-                 style="width:100%;border-radius:10px;"
-                 onerror="this.parentElement.innerHTML='<div style=\'height:160px;display:flex;align-items:center;justify-content:center;color:var(--muted-2);font-size:13px;\'>No data available</div>';">
-          </div>
-          <div class="chart-label">Employees present each day — this week</div>
         </div>
 
       </div>
@@ -125,4 +255,79 @@
   </div>
 
 </div>
+
+<script>
+  // ── Weekly Line Chart (This Week vs Last Week) ─────────────────────────────
+  const thisLabels = {{ chart_this_labels| safe }};
+  const thisCounts = {{ chart_this_counts| safe }};
+  const lastCounts = {{ chart_last_counts| safe }};
+
+  const weeklyCtx = document.getElementById('weeklyChart').getContext('2d');
+  new Chart(weeklyCtx, {
+    type: 'line',
+    data: {
+      labels: thisLabels,
+      datasets: [
+        {
+          label: 'This Week',
+          data: thisCounts,
+          borderColor: '#6366f1',
+          backgroundColor: 'rgba(99,102,241,0.12)',
+          borderWidth: 2.5,
+          pointBackgroundColor: '#6366f1',
+          pointRadius: 5,
+          tension: 0.35,
+          fill: true,
+        },
+        {
+          label: 'Last Week',
+          data: lastCounts,
+          borderColor: '#22d3ee',
+          backgroundColor: 'rgba(34,211,238,0.06)',
+          borderWidth: 2,
+          pointBackgroundColor: '#22d3ee',
+          pointRadius: 4,
+          tension: 0.35,
+          fill: false,
+          borderDash: [5, 4],
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { labels: { color: '#94a3b8', font: { size: 12 } } },
+        tooltip: { backgroundColor: '#1e2035', titleColor: '#e2e8f0', bodyColor: '#94a3b8' }
+      },
+      scales: {
+        x: { ticks: { color: '#64748b', font: { size: 11 } }, grid: { color: 'rgba(255,255,255,0.04)' } },
+        y: { ticks: { color: '#64748b', stepSize: 1 }, grid: { color: 'rgba(255,255,255,0.04)' }, beginAtZero: true }
+      }
+    }
+  });
+
+  // ── Today Donut Chart ─────────────────────────────────────────────────────
+  const donutCtx = document.getElementById('donutChart').getContext('2d');
+  new Chart(donutCtx, {
+    type: 'doughnut',
+    data: {
+      labels: ['Present', 'Absent'],
+      datasets: [{
+        data: [{{ emp_present_today }}, {{ absent_today }}],
+    backgroundColor: ['rgba(34,197,94,0.85)', 'rgba(239,68,68,0.7)'],
+    borderColor: ['#22c55e', '#ef4444'],
+    borderWidth: 2,
+    hoverOffset: 6,
+  }]
+  },
+    options: {
+    responsive: true,
+    cutout: '72%',
+    plugins: {
+      legend: { display: false },
+      tooltip: { backgroundColor: '#1e2035', titleColor: '#e2e8f0', bodyColor: '#94a3b8' }
+    }
+  }
+});
+</script>
 {% endblock %}

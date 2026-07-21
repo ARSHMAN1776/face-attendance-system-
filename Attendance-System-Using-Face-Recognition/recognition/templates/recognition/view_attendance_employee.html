@@ -4,6 +4,10 @@
 
 {% block title %}FaceAtten — Attendance by Employee{% endblock %}
 
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+
 {% block body %}
 <div class="layout-wrapper">
 
@@ -15,18 +19,47 @@
       <span>Admin Panel</span>
     </div>
     <nav class="sidebar-nav">
-      <div class="nav-label">Management</div>
-      <a href="{% url 'register' %}" class="nav-item" id="nav-register"><span class="nav-icon"><i class="fa fa-user-plus"></i></span>Register Employee</a>
-      <a href="{% url 'add-photos' %}" class="nav-item" id="nav-add-photos"><span class="nav-icon"><i class="fa fa-camera"></i></span>Add Face Photos</a>
-      <a href="{% url 'train' %}" class="nav-item" id="nav-train"><span class="nav-icon"><i class="fa fa-brain"></i></span>Train Model</a>
-      <div class="nav-label" style="margin-top:8px;">Reports</div>
-      <a href="{% url 'view-attendance-home' %}" class="nav-item" id="nav-overview"><span class="nav-icon"><i class="fa fa-house"></i></span>Overview</a>
-      <a href="{% url 'view-attendance-employee' %}" class="nav-item active" id="nav-by-emp"><span class="nav-icon"><i class="fa fa-user"></i></span>By Employee</a>
-      <a href="{% url 'view-attendance-date' %}" class="nav-item" id="nav-by-date"><span class="nav-icon"><i class="fa fa-calendar"></i></span>By Date</a>
+
+      <a href="{% url 'dashboard' %}" class="nav-item" id="nav-dashboard">
+        <span class="nav-icon"><i class="fa fa-gauge"></i></span>Dashboard
+      </a>
+
+      <div class="nav-group">
+        <div class="nav-group-header">
+          <span class="nav-group-icon"><i class="fa fa-clock"></i></span>Attendance
+        </div>
+        <div class="nav-group-body">
+          <a href="{% url 'mark-your-attendance' %}" class="nav-item nav-sub" id="nav-time-in"><span class="nav-icon"><i class="fa fa-right-to-bracket"></i></span>Mark Time In</a>
+          <a href="{% url 'mark-your-attendance-out' %}" class="nav-item nav-sub" id="nav-time-out"><span class="nav-icon"><i class="fa fa-right-from-bracket"></i></span>Mark Time Out</a>
+        </div>
+      </div>
+
+      <div class="nav-group open">
+        <div class="nav-group-header">
+          <span class="nav-group-icon"><i class="fa fa-chart-bar"></i></span>Reports & Leaves
+        </div>
+        <div class="nav-group-body">
+          <a href="{% url 'view-attendance-home' %}" class="nav-item nav-sub" id="nav-overview"><span class="nav-icon"><i class="fa fa-house"></i></span>Overview</a>
+          <a href="{% url 'view-attendance-employee' %}" class="nav-item nav-sub active" id="nav-by-emp"><span class="nav-icon"><i class="fa fa-user"></i></span>By Employee</a>
+          <a href="{% url 'view-attendance-date' %}" class="nav-item nav-sub" id="nav-by-date"><span class="nav-icon"><i class="fa fa-calendar"></i></span>By Date</a>
+          <a href="{% url 'view-attendance-month' %}" class="nav-item nav-sub" id="nav-by-month"><span class="nav-icon"><i class="fa fa-calendar-days"></i></span>By Month</a>
+          <a href="{% url 'view-leave-requests' %}" class="nav-item nav-sub" id="nav-leaves"><span class="nav-icon"><i class="fa fa-plane-departure"></i></span>Leave Requests</a>
+        </div>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-group-header">
+          <span class="nav-group-icon"><i class="fa fa-users"></i></span>Employees
+        </div>
+        <div class="nav-group-body">
+          <a href="{% url 'register' %}" class="nav-item nav-sub" id="nav-register"><span class="nav-icon"><i class="fa fa-user-plus"></i></span>Register New Person</a>
+          <a href="{% url 'add-photos' %}" class="nav-item nav-sub" id="nav-photos"><span class="nav-icon"><i class="fa fa-camera"></i></span>Add Face Photos</a>
+        </div>
+      </div>
+
     </nav>
     <div class="sidebar-footer">
-      <a href="{% url 'dashboard' %}" class="nav-item" id="nav-back"><span class="nav-icon"><i class="fa fa-arrow-left"></i></span>Back to Dashboard</a>
-      <a href="{% url 'logout' %}" class="nav-item" id="nav-logout" style="color:var(--danger);margin-top:4px;"><span class="nav-icon"><i class="fa fa-power-off"></i></span>Logout</a>
+      <form method="post" action="{% url 'logout' %}" style="margin:0;">{% csrf_token %}<button type="submit" class="nav-item" id="nav-logout" style="color:var(--danger);background:none;border:none;width:100%;cursor:pointer;font:inherit;text-align:left;"><span class="nav-icon"><i class="fa fa-power-off"></i></span>Logout</button></form>
     </div>
   </aside>
 
@@ -44,7 +77,7 @@
 
       <div class="page-header animate-in">
         <h1>Attendance by Employee</h1>
-        <p>Select an employee and time range to view their detailed attendance log</p>
+        <p>Select an employee and date range to view their detailed attendance log</p>
       </div>
 
       <!-- Filter Card -->
@@ -52,7 +85,7 @@
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;">
           <div style="width:40px;height:40px;background:rgba(34,211,238,0.12);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;">👤</div>
           <div>
-            <div style="font-weight:700;">Select Employee &amp; Duration</div>
+            <div style="font-weight:700;">Select Employee & Duration</div>
             <div style="font-size:12px;color:var(--muted);">Filter by username and date range</div>
           </div>
         </div>
@@ -66,13 +99,39 @@
         </form>
       </div>
 
-      <!-- Results Table -->
       {% if qs %}
+      <!-- Summary stat cards (Python-computed) -->
+      <div class="grid-4 animate-in-delay-1" style="margin-bottom:28px;">
+        <div class="stat-card accent">
+          <div class="stat-icon">👤</div>
+          <div class="stat-label">Employee</div>
+          <div class="stat-value" style="font-size:20px;">{{ queried_username }}</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:4px;">{{ date_range }}</div>
+        </div>
+        <div class="stat-card cyan">
+          <div class="stat-icon">✅</div>
+          <div class="stat-label">Days Present</div>
+          <div class="stat-value">{{ total_present }}</div>
+        </div>
+        <div class="stat-card danger">
+          <div class="stat-icon">❌</div>
+          <div class="stat-label">Days Absent</div>
+          <div class="stat-value">{{ total_absent }}</div>
+        </div>
+        <div class="stat-card success">
+          <div class="stat-icon">⏱️</div>
+          <div class="stat-label">Total Hours</div>
+          <div class="stat-value" style="font-size:28px;">{{ total_hours }}h</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:4px;">Avg {{ avg_hours }}h/day</div>
+        </div>
+      </div>
+
       <div class="animate-in-delay-2">
+        <!-- Attendance Table -->
         <div class="section-header" style="margin-bottom:16px;">
           <div>
             <div class="section-title">Attendance Records</div>
-            <div class="section-subtitle">{{ qs|length }} record{% if qs|length != 1 %}s{% endif %} found</div>
+            <div class="section-subtitle">{{ qs|length }} record{% if qs|length != 1 %}s{% endif %} for {{ queried_username }}</div>
           </div>
         </div>
 
@@ -82,7 +141,6 @@
               <thead>
                 <tr>
                   <th>Date</th>
-                  <th>Employee</th>
                   <th>Status</th>
                   <th>Time In</th>
                   <th>Time Out</th>
@@ -92,23 +150,19 @@
               </thead>
               <tbody>
                 {% for item in qs %}
-                <tr>
-                  <td style="font-weight:500;">{{ item.date }}</td>
-                  <td>
-                    <div style="display:flex;align-items:center;gap:10px;">
-                      <div style="width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#6366f1,#22d3ee);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;flex-shrink:0;">{{ item.user.username|first|upper }}</div>
-                      {{ item.user.username }}
-                    </div>
-                  </td>
+                <tr style="{% if item.present %}background:rgba(34,197,94,0.04);{% elif item.is_on_leave %}background:rgba(99,102,241,0.04);{% else %}background:rgba(239,68,68,0.04);{% endif %}">
+                  <td style="font-weight:600;">{{ item.date }}</td>
                   <td>
                     {% if item.present %}
                     <span class="badge badge-present"><i class="fa fa-check"></i> Present</span>
+                    {% elif item.is_on_leave %}
+                    <span class="badge" style="background:rgba(99,102,241,0.12);color:#818cf8;border:1px solid rgba(99,102,241,0.25);"><i class="fa fa-plane-departure"></i> On Leave</span>
                     {% else %}
                     <span class="badge badge-absent"><i class="fa fa-xmark"></i> Absent</span>
                     {% endif %}
                   </td>
-                  <td style="color:var(--muted);">{% if item.time_in %}{{ item.time_in }}{% else %}—{% endif %}</td>
-                  <td style="color:var(--muted);">{% if item.time_out %}{{ item.time_out }}{% else %}—{% endif %}</td>
+                  <td style="color:var(--muted);">{% if item.time_in %}{{ item.time_in|date:"H:i" }}{% else %}—{% endif %}</td>
+                  <td style="color:var(--muted);">{% if item.time_out %}{{ item.time_out|date:"H:i" }}{% else %}—{% endif %}</td>
                   <td><span class="badge badge-accent">{{ item.hours }}</span></td>
                   <td style="color:var(--muted);">{{ item.break_hours }}</td>
                 </tr>
@@ -118,20 +172,51 @@
           </div>
         </div>
 
-        <!-- Chart -->
+        <!-- Chart.js Bar Chart -->
         <div class="glass-card no-hover" style="padding:0;overflow:hidden;">
           <div style="padding:20px 24px;border-bottom:1px solid var(--border);">
             <div style="font-weight:700;font-size:15px;">Hours Worked per Day</div>
-            <div style="font-size:12px;color:var(--muted);margin-top:4px;">Bar chart for selected employee over the date range</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:4px;">Bar chart for {{ queried_username }} — {{ date_range }}</div>
           </div>
           <div style="padding:20px;">
-            <img src="{% static 'recognition/img/attendance_graphs/hours_vs_date/1.png' %}"
-                 alt="Hours per day"
-                 style="width:100%;border-radius:10px;"
-                 onerror="this.parentElement.innerHTML='<div style=\'height:160px;display:flex;align-items:center;justify-content:center;color:var(--muted-2);font-size:13px;\'>No chart data</div>';">
+            <canvas id="empHoursChart" height="140"></canvas>
           </div>
         </div>
       </div>
+
+      <script>
+      const empLabels = {{ chart_labels|safe }};
+      const empData   = {{ chart_data|safe }};
+      const empCtx = document.getElementById('empHoursChart').getContext('2d');
+      new Chart(empCtx, {
+        type: 'bar',
+        data: {
+          labels: empLabels,
+          datasets: [{
+            label: 'Hours Worked',
+            data: empData,
+            backgroundColor: empData.map(v => v > 0 ? 'rgba(99,102,241,0.75)' : 'rgba(239,68,68,0.45)'),
+            borderColor: empData.map(v => v > 0 ? '#6366f1' : '#ef4444'),
+            borderWidth: 1.5,
+            borderRadius: 6,
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { display: false },
+            tooltip: { backgroundColor: '#1e2035', titleColor: '#e2e8f0', bodyColor: '#94a3b8',
+              callbacks: { label: ctx => ` ${ctx.raw} hours` }
+            }
+          },
+          scales: {
+            x: { ticks: { color: '#64748b', font: { size: 11 }, maxRotation: 45 }, grid: { color: 'rgba(255,255,255,0.04)' } },
+            y: { ticks: { color: '#64748b' }, grid: { color: 'rgba(255,255,255,0.04)' }, beginAtZero: true,
+                 title: { display: true, text: 'Hours', color: '#64748b' } }
+          }
+        }
+      });
+      </script>
       {% endif %}
 
     </div>

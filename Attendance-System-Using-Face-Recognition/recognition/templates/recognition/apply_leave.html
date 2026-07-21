@@ -1,0 +1,186 @@
+{% extends 'recognition/base.html' %}
+{% load static %}
+{% load crispy_forms_tags %}
+
+{% block title %}FaceAtten — Apply for Leave{% endblock %}
+
+{% block body %}
+<div class="layout-wrapper">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🧠</div>
+      <h2>FaceAtten</h2>
+      <span>Employee Portal</span>
+    </div>
+    <nav class="sidebar-nav">
+
+      <a href="{% url 'dashboard' %}" class="nav-item" id="nav-dashboard">
+        <span class="nav-icon"><i class="fa fa-gauge"></i></span>
+        My Dashboard
+      </a>
+
+      <div class="nav-group open">
+        <div class="nav-group-header">
+          <span class="nav-group-icon"><i class="fa fa-clock"></i></span>
+          Attendance
+        </div>
+        <div class="nav-group-body">
+          <a href="{% url 'mark-your-attendance' %}" class="nav-item nav-sub" id="nav-time-in">
+            <span class="nav-icon"><i class="fa fa-right-to-bracket"></i></span>
+            Mark Time In
+          </a>
+          <a href="{% url 'mark-your-attendance-out' %}" class="nav-item nav-sub" id="nav-time-out">
+            <span class="nav-icon"><i class="fa fa-right-from-bracket"></i></span>
+            Mark Time Out
+          </a>
+        </div>
+      </div>
+
+      <div class="nav-group open">
+        <div class="nav-group-header">
+          <span class="nav-group-icon"><i class="fa fa-calendar-check"></i></span>
+          My Records
+        </div>
+        <div class="nav-group-body">
+          <a href="{% url 'view-my-attendance-employee-login' %}" class="nav-item nav-sub" id="nav-my-att">
+            <span class="nav-icon"><i class="fa fa-table-list"></i></span>
+            View My Attendance
+          </a>
+          <a href="{% url 'my-monthly-performance' %}" class="nav-item nav-sub" id="nav-my-perf">
+            <span class="nav-icon"><i class="fa fa-chart-line"></i></span>
+            My Monthly Performance
+          </a>
+          <a href="{% url 'apply-leave' %}" class="nav-item nav-sub active" id="nav-apply-leave">
+            <span class="nav-icon"><i class="fa fa-plane-departure"></i></span>
+            Apply for Leave
+          </a>
+        </div>
+      </div>
+
+    </nav>
+    <div class="sidebar-footer">
+      <form method="post" action="{% url 'logout' %}" style="margin:0;">
+        {% csrf_token %}
+        <button type="submit" class="nav-item" id="nav-logout" style="color:var(--danger);background:none;border:none;width:100%;cursor:pointer;font:inherit;text-align:left;">
+          <span class="nav-icon"><i class="fa fa-power-off"></i></span>
+          Logout
+        </button>
+      </form>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main-content">
+    <div class="topbar">
+      <div class="topbar-title">Leave Management</div>
+      <div class="topbar-right">
+        <div class="topbar-avatar">{{ user.username|first|upper }}</div>
+      </div>
+    </div>
+
+    <div class="page-body">
+
+      <div class="page-header animate-in">
+        <h1 style="display:inline-flex;align-items:center;gap:12px;flex-wrap:wrap;">
+          Apply for Leave
+          {% if is_timed_in %}
+            <span style="font-size:11px;font-weight:700;color:#22c55e;background:rgba(34,197,94,0.12);border:1px solid rgba(34,197,94,0.25);padding:2px 10px;border-radius:12px;text-transform:uppercase;letter-spacing:0.05em;line-height:normal;">Timed In</span>
+          {% else %}
+            <span style="font-size:11px;font-weight:700;color:#f59e0b;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.25);padding:2px 10px;border-radius:12px;text-transform:uppercase;letter-spacing:0.05em;line-height:normal;">Timed Out</span>
+          {% endif %}
+        </h1>
+        <p>Submit a request for leave and track your status</p>
+      </div>
+
+      <!-- Grid layout: left is Form, right is History -->
+      <div style="display:grid;grid-template-columns: 1fr 2fr;gap:28px;align-items:start;" class="animate-in-delay-1">
+        
+        <!-- Leave Application Form -->
+        <div class="glass-card no-hover" style="padding:24px;">
+          <h3 style="margin-top:0;margin-bottom:16px;display:flex;align-items:center;gap:8px;">
+            <span>📝</span> New Leave Request
+          </h3>
+          <form method="POST">
+            {% csrf_token %}
+            {{ form|crispy }}
+            <button type="submit" class="btn btn-primary btn-full" style="margin-top:16px;">
+              <i class="fa fa-paper-plane"></i> Submit Request
+            </button>
+          </form>
+        </div>
+
+        <!-- History Table -->
+        <div class="glass-card no-hover" style="padding:0;overflow:hidden;">
+          <div style="padding:20px 24px;border-bottom:1px solid var(--border);">
+            <h3 style="margin:0;display:flex;align-items:center;gap:8px;">
+              <span>📜</span> My Leave History
+            </h3>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Applied On</th>
+                  <th>Dates</th>
+                  <th>Reason</th>
+                  <th>Status</th>
+                  <th>Admin Comment</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for leave in my_leaves %}
+                <tr>
+                  <td style="font-size:13px;color:var(--muted);">{{ leave.applied_on|date:"d M Y" }}</td>
+                  <td style="font-weight:600;">{{ leave.start_date|date:"d M" }} – {{ leave.end_date|date:"d M Y" }}</td>
+                  <td style="font-size:13px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="{{ leave.reason }}">{{ leave.reason }}</td>
+                  <td>
+                    {% if leave.status == 'approved' %}
+                      <span class="badge badge-present"><i class="fa fa-circle-check"></i> Approved</span>
+                    {% elif leave.status == 'rejected' %}
+                      <span class="badge badge-absent"><i class="fa fa-circle-xmark"></i> Rejected</span>
+                    {% else %}
+                      <span class="badge badge-warning" style="background:rgba(245,158,11,0.12);color:#fbbf24;border:1px solid rgba(245,158,11,0.25);"><i class="fa fa-clock"></i> Pending</span>
+                    {% endif %}
+                  </td>
+                  <td style="font-size:13px;color:var(--muted);">{{ leave.comment|default:"—" }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                  <td colspan="5" style="text-align:center;padding:32px 0;color:var(--muted);">No leave requests found.</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<script>
+function toggleDurationType() {
+    const durationType = document.getElementById('id_duration_type').value;
+    const endDateFieldGroup = document.getElementById('div_id_end_date');
+    const startDateLabel = document.querySelector('label[for="id_start_date"]');
+    
+    if (durationType === 'single') {
+        if (endDateFieldGroup) endDateFieldGroup.style.display = 'none';
+        if (startDateLabel) startDateLabel.textContent = 'Date';
+    } else {
+        if (endDateFieldGroup) endDateFieldGroup.style.display = 'block';
+        if (startDateLabel) startDateLabel.textContent = 'Start Date';
+    }
+}
+
+// Initialise on load
+document.addEventListener('DOMContentLoaded', function() {
+    toggleDurationType();
+});
+</script>
+{% endblock %}

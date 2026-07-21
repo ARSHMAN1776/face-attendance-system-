@@ -1,0 +1,183 @@
+{% extends 'recognition/base.html' %}
+{% load static %}
+
+{% block title %}FaceAtten — Emergency Override{% endblock %}
+
+{% block body %}
+<div class="layout-wrapper">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🧠</div>
+      <h2>FaceAtten</h2>
+      <span>Admin Panel</span>
+    </div>
+    <nav class="sidebar-nav">
+
+      <a href="{% url 'dashboard' %}" class="nav-item" id="nav-dashboard">
+        <span class="nav-icon"><i class="fa fa-gauge"></i></span>Dashboard
+      </a>
+
+      <div class="nav-group">
+        <div class="nav-group-header">
+          <span class="nav-group-icon"><i class="fa fa-clock"></i></span>Attendance
+        </div>
+        <div class="nav-group-body">
+          <a href="{% url 'mark-your-attendance' %}" class="nav-item nav-sub"><span class="nav-icon"><i class="fa fa-right-to-bracket"></i></span>Mark Time In</a>
+          <a href="{% url 'mark-your-attendance-out' %}" class="nav-item nav-sub"><span class="nav-icon"><i class="fa fa-right-from-bracket"></i></span>Mark Time Out</a>
+        </div>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-group-header">
+          <span class="nav-group-icon"><i class="fa fa-chart-bar"></i></span>Reports
+        </div>
+        <div class="nav-group-body">
+          <a href="{% url 'view-attendance-home' %}" class="nav-item nav-sub"><span class="nav-icon"><i class="fa fa-house"></i></span>Overview</a>
+          <a href="{% url 'view-attendance-employee' %}" class="nav-item nav-sub"><span class="nav-icon"><i class="fa fa-user"></i></span>By Employee</a>
+          <a href="{% url 'view-attendance-date' %}" class="nav-item nav-sub"><span class="nav-icon"><i class="fa fa-calendar"></i></span>By Date</a>
+          <a href="{% url 'view-attendance-month' %}" class="nav-item nav-sub"><span class="nav-icon"><i class="fa fa-calendar-days"></i></span>By Month</a>
+        </div>
+      </div>
+
+      <div class="nav-group open">
+        <div class="nav-group-header">
+          <span class="nav-group-icon"><i class="fa fa-users"></i></span>Employees
+        </div>
+        <div class="nav-group-body">
+          <a href="{% url 'register' %}" class="nav-item nav-sub"><span class="nav-icon"><i class="fa fa-user-plus"></i></span>Register New Person</a>
+          <a href="{% url 'add-photos' %}" class="nav-item nav-sub"><span class="nav-icon"><i class="fa fa-camera"></i></span>Add Face Photos</a>
+          <a href="{% url 'grant-override' %}" class="nav-item nav-sub active"><span class="nav-icon"><i class="fa fa-unlock"></i></span>Emergency Override</a>
+        </div>
+      </div>
+
+    </nav>
+    <div class="sidebar-footer">
+      <form method="post" action="{% url 'logout' %}" style="margin:0;">{% csrf_token %}
+        <button type="submit" class="nav-item" style="color:var(--danger);background:none;border:none;width:100%;cursor:pointer;font:inherit;text-align:left;">
+          <span class="nav-icon"><i class="fa fa-power-off"></i></span>Logout
+        </button>
+      </form>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main-content">
+    <div class="topbar">
+      <div class="topbar-title">Emergency Override</div>
+      <div class="topbar-right">
+        <div class="topbar-avatar">{{ user.username|first|upper }}</div>
+      </div>
+    </div>
+
+    <div class="page-body">
+
+      <div class="page-header animate-in">
+        <h1>Emergency Attendance Override</h1>
+        <p>Grant an employee one additional Time In or Time Out for today. Each override is single-use and consumed immediately after the employee scans.</p>
+      </div>
+
+      <!-- Grant Form -->
+      <div class="grid-2 animate-in-delay-1" style="margin-bottom:32px;gap:24px;align-items:start;">
+
+        <div class="glass-card no-hover" style="padding:28px;">
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:24px;">
+            <div style="width:44px;height:44px;background:rgba(245,158,11,0.15);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;">🔓</div>
+            <div>
+              <div style="font-weight:700;font-size:15px;">Grant Override</div>
+              <div style="font-size:12px;color:var(--muted);margin-top:2px;">Select an employee to allow one extra scan today</div>
+            </div>
+          </div>
+          <form method="POST">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="grant">
+            <div style="margin-bottom:16px;">
+              <label style="display:block;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:8px;">Employee</label>
+              <select name="username" required style="width:100%;padding:11px 14px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:10px;color:var(--text);font-size:14px;font-family:inherit;font-weight:500;outline:none;box-sizing:border-box;cursor:pointer;"
+                onfocus="this.style.borderColor='var(--accent)';this.style.boxShadow='0 0 0 3px rgba(99,102,241,0.15)'"
+                onblur="this.style.borderColor='rgba(255,255,255,0.1)';this.style.boxShadow='none'">
+                <option value="" disabled selected style="background:#0f1629;">-- Select Employee --</option>
+                {% for emp in employees %}
+                <option value="{{ emp.username }}" style="background:#0f1629;">{{ emp.username }}{% if emp.first_name or emp.last_name %} ({{ emp.first_name }} {{ emp.last_name }}){% endif %}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div style="background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.2);border-radius:10px;padding:12px 16px;margin-bottom:20px;">
+              <div style="font-size:12px;color:#fbbf24;line-height:1.6;">
+                <strong>Note:</strong> This grants the employee one extra attendance action (Time In or Time Out) for <strong>{{ today }}</strong> only. The override is automatically consumed after use.
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-full" style="gap:8px;font-size:14px;background:linear-gradient(135deg,#f59e0b,#d97706);border:none;">
+              <i class="fa fa-unlock"></i> Grant Emergency Override
+            </button>
+          </form>
+        </div>
+
+        <!-- Active Overrides -->
+        <div class="glass-card no-hover" style="padding:28px;">
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:24px;">
+            <div style="width:44px;height:44px;background:rgba(99,102,241,0.15);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;">📋</div>
+            <div>
+              <div style="font-weight:700;font-size:15px;">Active Overrides Today</div>
+              <div style="font-size:12px;color:var(--muted);margin-top:2px;">{{ today }} — overrides not yet used</div>
+            </div>
+          </div>
+
+          {% if active_overrides %}
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            {% for ov in active_overrides %}
+            <div style="display:flex;align-items:center;gap:14px;padding:14px 16px;background:rgba(245,158,11,0.05);border:1px solid rgba(245,158,11,0.15);border-radius:10px;">
+              <div style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#f59e0b,#d97706);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;flex-shrink:0;">
+                {{ ov.user.username|first|upper }}
+              </div>
+              <div style="flex:1;min-width:0;">
+                <div style="font-weight:600;font-size:14px;">{{ ov.user.username }}</div>
+                <div style="font-size:11px;color:var(--muted);margin-top:1px;">Granted by {{ ov.granted_by.username }} at {{ ov.granted_at|date:"H:i" }}</div>
+              </div>
+              <form method="POST" style="margin:0;">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="revoke">
+                <input type="hidden" name="override_id" value="{{ ov.id }}">
+                <button type="submit" style="padding:6px 12px;background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.25);border-radius:7px;color:#f87171;font-size:12px;font-weight:600;cursor:pointer;"
+                  onclick="return confirm('Revoke override for {{ ov.user.username }}?')">
+                  <i class="fa fa-xmark"></i> Revoke
+                </button>
+              </form>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <div style="text-align:center;padding:32px 0;color:var(--muted);font-size:13px;">
+            <div style="font-size:28px;margin-bottom:10px;">✅</div>
+            No active overrides for today.
+          </div>
+          {% endif %}
+        </div>
+
+      </div>
+
+      <!-- Info Box -->
+      <div class="glass-card no-hover animate-in-delay-2" style="padding:22px 28px;border-color:rgba(99,102,241,0.2);">
+        <div style="font-weight:700;font-size:14px;margin-bottom:12px;color:var(--text);">How It Works</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:20px;">
+          <div style="font-size:12px;color:var(--muted);line-height:1.7;">
+            <div style="font-weight:600;color:var(--text);margin-bottom:4px;"><i class="fa fa-lock" style="color:#ef4444;margin-right:6px;"></i>Default: One In / One Out</div>
+            Employees can only mark Time In once and Time Out once per day. Any additional attempt is blocked.
+          </div>
+          <div style="font-size:12px;color:var(--muted);line-height:1.7;">
+            <div style="font-weight:600;color:var(--text);margin-bottom:4px;"><i class="fa fa-unlock" style="color:#f59e0b;margin-right:6px;"></i>Override Granted</div>
+            When you grant an override, the employee can perform one additional scan (Time In or Time Out) for today only.
+          </div>
+          <div style="font-size:12px;color:var(--muted);line-height:1.7;">
+            <div style="font-weight:600;color:var(--text);margin-bottom:4px;"><i class="fa fa-check" style="color:#22c55e;margin-right:6px;"></i>Auto-Consumed</div>
+            The override is used up the moment the employee successfully scans their face. It cannot be reused.
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+{% endblock %}

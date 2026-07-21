@@ -1,0 +1,200 @@
+{% extends 'recognition/base.html' %}
+{% load static %}
+
+{% block title %}FaceAtten — Manage Leaves{% endblock %}
+
+{% block body %}
+<div class="layout-wrapper">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🧠</div>
+      <h2>FaceAtten</h2>
+      <span>Admin Panel</span>
+    </div>
+    <nav class="sidebar-nav">
+
+      <a href="{% url 'dashboard' %}" class="nav-item" id="nav-dashboard">
+        <span class="nav-icon"><i class="fa fa-gauge"></i></span>Dashboard
+      </a>
+
+      <div class="nav-group">
+        <div class="nav-group-header">
+          <span class="nav-group-icon"><i class="fa fa-clock"></i></span>Attendance
+        </div>
+        <div class="nav-group-body">
+          <a href="{% url 'mark-your-attendance' %}" class="nav-item nav-sub" id="nav-time-in"><span class="nav-icon"><i class="fa fa-right-to-bracket"></i></span>Mark Time In</a>
+          <a href="{% url 'mark-your-attendance-out' %}" class="nav-item nav-sub" id="nav-time-out"><span class="nav-icon"><i class="fa fa-right-from-bracket"></i></span>Mark Time Out</a>
+        </div>
+      </div>
+
+      <div class="nav-group open">
+        <div class="nav-group-header">
+          <span class="nav-group-icon"><i class="fa fa-chart-bar"></i></span>Reports & Leaves
+        </div>
+        <div class="nav-group-body">
+          <a href="{% url 'view-attendance-home' %}" class="nav-item nav-sub" id="nav-overview"><span class="nav-icon"><i class="fa fa-house"></i></span>Overview</a>
+          <a href="{% url 'view-attendance-employee' %}" class="nav-item nav-sub" id="nav-by-emp"><span class="nav-icon"><i class="fa fa-user"></i></span>By Employee</a>
+          <a href="{% url 'view-attendance-date' %}" class="nav-item nav-sub" id="nav-by-date"><span class="nav-icon"><i class="fa fa-calendar"></i></span>By Date</a>
+          <a href="{% url 'view-attendance-month' %}" class="nav-item nav-sub" id="nav-by-month"><span class="nav-icon"><i class="fa fa-calendar-days"></i></span>By Month</a>
+          <a href="{% url 'view-leave-requests' %}" class="nav-item nav-sub active" id="nav-leaves"><span class="nav-icon"><i class="fa fa-plane-departure"></i></span>Leave Requests</a>
+        </div>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-group-header">
+          <span class="nav-group-icon"><i class="fa fa-users"></i></span>Employees
+        </div>
+        <div class="nav-group-body">
+          <a href="{% url 'register' %}" class="nav-item nav-sub" id="nav-register"><span class="nav-icon"><i class="fa fa-user-plus"></i></span>Register New Person</a>
+          <a href="{% url 'add-photos' %}" class="nav-item nav-sub" id="nav-photos"><span class="nav-icon"><i class="fa fa-camera"></i></span>Add Face Photos</a>
+        </div>
+      </div>
+
+    </nav>
+    <div class="sidebar-footer">
+      <form method="post" action="{% url 'logout' %}" style="margin:0;">{% csrf_token %}<button type="submit" class="nav-item" id="nav-logout" style="color:var(--danger);background:none;border:none;width:100%;cursor:pointer;font:inherit;text-align:left;"><span class="nav-icon"><i class="fa fa-power-off"></i></span>Logout</button></form>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main-content">
+    <div class="topbar">
+      <div class="topbar-title">Leave Management</div>
+      <div class="topbar-right">
+        <div class="topbar-avatar">A</div>
+      </div>
+    </div>
+
+    <div class="page-body">
+
+      <div class="page-header animate-in">
+        <h1>Leave Requests</h1>
+        <p>Review, approve, or reject employee leave requests</p>
+      </div>
+
+      <!-- Pending Section -->
+      <div class="animate-in-delay-1" style="margin-bottom:32px;">
+        <div class="section-header" style="margin-bottom:16px;">
+          <div>
+            <div class="section-title">Pending Leave Requests</div>
+            <div class="section-subtitle">Awaiting your action</div>
+          </div>
+        </div>
+
+        <div class="glass-card no-hover" style="padding:0;overflow:hidden;">
+          <div style="overflow-x:auto;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Employee</th>
+                  <th>Dates</th>
+                  <th>Reason</th>
+                  <th>Applied On</th>
+                  <th>Action / Comment</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for leave in pending_leaves %}
+                <tr>
+                  <td style="font-weight:700;color:var(--text);">{{ leave.user.username }}</td>
+                  <td style="font-weight:600;">{{ leave.start_date|date:"d M" }} – {{ leave.end_date|date:"d M Y" }}</td>
+                  <td style="max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="{{ leave.reason }}">{{ leave.reason }}</td>
+                  <td style="font-size:13px;color:var(--muted);">{{ leave.applied_on|date:"d M Y, I:M %p" }}</td>
+                  <td>
+                    <form method="POST" style="display:flex;align-items:center;gap:10px;margin:0;">
+                      {% csrf_token %}
+                      <input type="text" name="comment" placeholder="Optional admin note..." class="form-control" style="width:200px;font-size:12px;padding:6px 12px;height:34px;">
+                      <button type="submit" formaction="{% url 'approve-leave' leave.id %}" class="btn btn-primary" style="padding:6px 12px;font-size:12px;height:34px;background:#22c55e;border-color:#22c55e;">
+                        <i class="fa fa-check"></i> Approve
+                      </button>
+                      <button type="submit" formaction="{% url 'reject-leave' leave.id %}" class="btn btn-primary" style="padding:6px 12px;font-size:12px;height:34px;background:#ef4444;border-color:#ef4444;">
+                        <i class="fa fa-xmark"></i> Reject
+                      </button>
+                    </form>
+                  </td>
+                </tr>
+                {% empty %}
+                <tr>
+                  <td colspan="5" style="text-align:center;padding:32px 0;color:var(--muted);">No pending leave requests.</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Approved & Rejected History -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:28px;" class="animate-in-delay-2">
+
+        <!-- Approved History -->
+        <div class="glass-card no-hover" style="padding:0;overflow:hidden;">
+          <div style="padding:16px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:between;align-items:center;background:rgba(34,197,94,0.04);">
+            <h3 style="margin:0;font-size:15px;color:#22c55e;"><i class="fa fa-check-double"></i> Approved Leaves</h3>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Employee</th>
+                  <th>Dates</th>
+                  <th>Note</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for leave in approved_leaves %}
+                <tr>
+                  <td style="font-weight:600;">{{ leave.user.username }}</td>
+                  <td style="font-size:13px;">{{ leave.start_date|date:"d M" }} – {{ leave.end_date|date:"d M Y" }}</td>
+                  <td style="font-size:12px;color:var(--muted);" title="{{ leave.comment }}">{{ leave.comment|default:"—" }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                  <td colspan="3" style="text-align:center;padding:24px 0;color:var(--muted);font-size:13px;">No approved leave history.</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Rejected History -->
+        <div class="glass-card no-hover" style="padding:0;overflow:hidden;">
+          <div style="padding:16px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:between;align-items:center;background:rgba(239,68,68,0.04);">
+            <h3 style="margin:0;font-size:15px;color:#ef4444;"><i class="fa fa-ban"></i> Rejected Requests</h3>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Employee</th>
+                  <th>Dates</th>
+                  <th>Reason/Note</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for leave in rejected_leaves %}
+                <tr>
+                  <td style="font-weight:600;">{{ leave.user.username }}</td>
+                  <td style="font-size:13px;">{{ leave.start_date|date:"d M" }} – {{ leave.end_date|date:"d M Y" }}</td>
+                  <td style="font-size:12px;color:var(--muted);" title="{{ leave.comment }}">{{ leave.comment|default:"—" }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                  <td colspan="3" style="text-align:center;padding:24px 0;color:var(--muted);font-size:13px;">No rejected leave history.</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+</div>
+{% endblock %}

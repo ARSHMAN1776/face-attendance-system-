@@ -1,0 +1,506 @@
+{% extends 'recognition/base.html' %}
+{% load static %}
+{% load crispy_forms_tags %}
+
+{% block title %}FaceAtten — My Monthly Performance{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+{% endblock %}
+
+{% block body %}
+<div class="layout-wrapper">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🧠</div>
+      <h2>FaceAtten</h2>
+      <span>Employee Portal</span>
+    </div>
+    <nav class="sidebar-nav">
+
+      <a href="{% url 'dashboard' %}" class="nav-item" id="nav-dashboard">
+        <span class="nav-icon"><i class="fa fa-gauge"></i></span>
+        My Dashboard
+      </a>
+
+      <!-- Attendance group -->
+      <div class="nav-group">
+        <div class="nav-group-header">
+          <span class="nav-group-icon"><i class="fa fa-clock"></i></span>
+          Attendance
+        </div>
+        <div class="nav-group-body">
+          <a href="javascript:void(0)" onclick="alert('Please go back to Dashboard to mark attendance using browser scanner.')" class="nav-item nav-sub" id="nav-time-in">
+            <span class="nav-icon"><i class="fa fa-right-to-bracket"></i></span>
+            Mark Time In
+          </a>
+          <a href="javascript:void(0)" onclick="alert('Please go back to Dashboard to mark attendance using browser scanner.')" class="nav-item nav-sub" id="nav-time-out">
+            <span class="nav-icon"><i class="fa fa-right-from-bracket"></i></span>
+            Mark Time Out
+          </a>
+        </div>
+      </div>
+
+      <!-- My Records group -->
+      <div class="nav-group open">
+        <div class="nav-group-header">
+          <span class="nav-group-icon"><i class="fa fa-calendar-check"></i></span>
+          My Records
+        </div>
+        <div class="nav-group-body">
+          <a href="{% url 'view-my-attendance-employee-login' %}" class="nav-item nav-sub" id="nav-my-att">
+            <span class="nav-icon"><i class="fa fa-table-list"></i></span>
+            View My Attendance
+          </a>
+          <a href="{% url 'my-monthly-performance' %}" class="nav-item nav-sub active" id="nav-my-perf">
+            <span class="nav-icon"><i class="fa fa-chart-line"></i></span>
+            My Monthly Performance
+          </a>
+          <a href="{% url 'apply-leave' %}" class="nav-item nav-sub" id="nav-apply-leave">
+            <span class="nav-icon"><i class="fa fa-plane-departure"></i></span>
+            Apply for Leave
+          </a>
+        </div>
+      </div>
+
+    </nav>
+    <div class="sidebar-footer">
+      <form method="post" action="{% url 'logout' %}" style="margin:0;">
+        {% csrf_token %}
+        <button type="submit" class="nav-item" id="nav-logout" style="color:var(--danger);background:none;border:none;width:100%;cursor:pointer;font:inherit;text-align:left;">
+          <span class="nav-icon"><i class="fa fa-power-off"></i></span>
+          Logout
+        </button>
+      </form>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main-content">
+    <div class="topbar">
+      <div class="topbar-title">My Performance</div>
+      <div class="topbar-right">
+        <div class="topbar-avatar">{{ user.username|first|upper }}</div>
+      </div>
+    </div>
+
+    <div class="page-body">
+
+      <div class="page-header animate-in">
+        <h1>My Monthly Performance</h1>
+        <p>Review your attendance metrics, daily hours, and rating score for any compiled month</p>
+      </div>
+
+      <!-- Filter Card -->
+      <div class="glass-card no-hover animate-in-delay-1" style="padding:28px;max-width:520px;margin-bottom:32px;">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:24px;">
+          <div style="width:44px;height:44px;background:rgba(99,102,241,0.15);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;">📅</div>
+          <div>
+            <div style="font-weight:700;font-size:15px;">Select Month</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px;">Filter performance by month and year</div>
+          </div>
+        </div>
+        <form method="POST" id="month-filter-form">
+          {% csrf_token %}
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+
+            <!-- Custom Month Dropdown -->
+            <div>
+              <label style="display:block;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:8px;">Month</label>
+              <input type="hidden" name="month" id="id_month" value="{{ form.month.value|default:'6' }}">
+              <div id="month-dropdown" style="position:relative;user-select:none;">
+                <div id="month-trigger" onclick="toggleDropdown('month')" style="display:flex;align-items:center;justify-content:space-between;padding:11px 14px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:10px;color:var(--text);font-size:14px;font-weight:500;cursor:pointer;transition:border-color 0.2s,box-shadow 0.2s;">
+                  <span id="month-display">{% if selected_month_name %}{{ selected_month_name }}{% elif form.month.value == "1" %}January{% elif form.month.value == "2" %}February{% elif form.month.value == "3" %}March{% elif form.month.value == "4" %}April{% elif form.month.value == "5" %}May{% elif form.month.value == "6" %}June{% elif form.month.value == "7" %}July{% elif form.month.value == "8" %}August{% elif form.month.value == "9" %}September{% elif form.month.value == "10" %}October{% elif form.month.value == "11" %}November{% elif form.month.value == "12" %}December{% else %}June{% endif %}</span>
+                  <i id="month-chevron" class="fa fa-chevron-down" style="font-size:11px;color:var(--muted);transition:transform 0.2s;"></i>
+                </div>
+                <div id="month-list" style="display:none;position:absolute;top:calc(100% + 6px);left:0;right:0;background:#0f1629;border:1px solid rgba(99,102,241,0.3);border-radius:10px;overflow:hidden;z-index:999;box-shadow:0 12px 40px rgba(0,0,0,0.6);">
+                  {% for val,name in form.month.field.choices %}
+                  <div onclick="selectMonth('{{ val }}','{{ name }}')" style="padding:10px 14px;font-size:14px;color:#e2e8f0;cursor:pointer;transition:background 0.15s;" onmouseover="this.style.background='rgba(99,102,241,0.2)';this.style.color='#fff'" onmouseout="this.style.background='transparent';this.style.color='#e2e8f0'">{{ name }}</div>
+                  {% endfor %}
+                </div>
+              </div>
+            </div>
+
+            <!-- Year Input -->
+            <div>
+              <label style="display:block;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:8px;">Year</label>
+              <input type="number" name="year" id="id_year"
+                value="{{ form.year.value|default:selected_year }}"
+                min="2000" max="2100"
+                style="width:100%;padding:11px 14px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:10px;color:var(--text);font-size:14px;font-family:inherit;font-weight:500;outline:none;box-sizing:border-box;transition:border-color 0.2s,box-shadow 0.2s;"
+                onfocus="this.style.borderColor='var(--accent)';this.style.boxShadow='0 0 0 3px rgba(99,102,241,0.15)'"
+                onblur="this.style.borderColor='rgba(255,255,255,0.1)';this.style.boxShadow='none'">
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-full" style="margin-top:4px;gap:8px;font-size:14px;" id="month-filter-submit">
+            <i class="fa fa-magnifying-glass"></i>
+            View Performance
+          </button>
+        </form>
+      </div>
+
+      <script>
+      function toggleDropdown(name) {
+        var list = document.getElementById(name + '-list');
+        var chevron = document.getElementById(name + '-chevron');
+        var trigger = document.getElementById(name + '-trigger');
+        var isOpen = list.style.display === 'block';
+        list.style.display = isOpen ? 'none' : 'block';
+        chevron.style.transform = isOpen ? 'rotate(0deg)' : 'rotate(180deg)';
+        trigger.style.borderColor = isOpen ? 'rgba(255,255,255,0.1)' : 'var(--accent)';
+        trigger.style.boxShadow = isOpen ? 'none' : '0 0 0 3px rgba(99,102,241,0.15)';
+      }
+      function selectMonth(val, name) {
+        document.getElementById('id_month').value = val;
+        document.getElementById('month-display').textContent = name;
+        document.getElementById('month-list').style.display = 'none';
+        document.getElementById('month-chevron').style.transform = 'rotate(0deg)';
+        document.getElementById('month-trigger').style.borderColor = 'rgba(255,255,255,0.1)';
+        document.getElementById('month-trigger').style.boxShadow = 'none';
+      }
+      document.addEventListener('click', function(e) {
+        var dd = document.getElementById('month-dropdown');
+        if (dd && !dd.contains(e.target)) {
+          document.getElementById('month-list').style.display = 'none';
+          document.getElementById('month-chevron').style.transform = 'rotate(0deg)';
+          document.getElementById('month-trigger').style.borderColor = 'rgba(255,255,255,0.1)';
+          document.getElementById('month-trigger').style.boxShadow = 'none';
+        }
+      });
+      </script>
+
+      {% if days_data %}
+      <!-- Stats Strip -->
+      <div class="grid-4 animate-in-delay-1" style="margin-bottom:28px;">
+        <div class="stat-card cyan">
+          <div class="stat-icon">📅</div>
+          <div class="stat-label">Selected Month</div>
+          <div class="stat-value" style="font-size:16px;line-height:1.4;margin-top:4px;">{{ selected_month_name }} {{ selected_year }}</div>
+        </div>
+        <div class="stat-card success">
+          <div class="stat-icon">📈</div>
+          <div class="stat-label">Attendance Rate</div>
+          <div class="stat-value">{{ rate }}%<span style="font-size:14px;color:var(--muted);font-weight:normal;"> ({{ days_present }}/{{ total_working_days }})</span></div>
+        </div>
+        <div class="stat-card accent">
+          <div class="stat-icon">⏱️</div>
+          <div class="stat-label">Total Hours Worked</div>
+          <div class="stat-value">{{ total_hours }}<span style="font-size:14px;color:var(--muted);font-weight:normal;"> hrs</span></div>
+        </div>
+        <div class="stat-card amber">
+          <div class="stat-icon">⭐</div>
+          <div class="stat-label">Monthly Rating</div>
+          <div class="stat-value" style="font-size:18px;margin-top:2px;">
+            {% if rating == 'Excellent' %}
+              <span class="badge" style="color:#22c55e;background:rgba(34,197,94,0.12);border:1px solid rgba(34,197,94,0.25);font-size:14px;padding:4px 12px;border-radius:12px;font-weight:700;"><i class="fa fa-star"></i> Excellent</span>
+            {% elif rating == 'Good' %}
+              <span class="badge" style="color:#3b82f6;background:rgba(59,130,246,0.12);border:1px solid rgba(59,130,246,0.25);font-size:14px;padding:4px 12px;border-radius:12px;font-weight:700;"><i class="fa fa-circle-check"></i> Good</span>
+            {% else %}
+              <span class="badge" style="color:#ef4444;background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.25);font-size:14px;padding:4px 12px;border-radius:12px;font-weight:700;"><i class="fa fa-triangle-exclamation"></i> Poor</span>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Chart.js daily hours bar chart -->
+      <div class="glass-card no-hover animate-in-delay-2" style="padding:24px;margin-bottom:32px;display:flex;flex-direction:column;gap:12px;">
+        <div style="font-weight:700;font-size:15px;">Daily Working Hours Trend</div>
+        <div style="height:220px;position:relative;">
+          <canvas id="dailyHoursChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Daily Log Table -->
+      <div class="animate-in-delay-3">
+        <div class="section-header" style="margin-bottom:20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
+          <div>
+            <div class="section-title">Daily Attendance Logs</div>
+            <div class="section-subtitle">Chronological list of all working days in {{ selected_month_name }}</div>
+          </div>
+          <button type="button" onclick="exportPerformanceToPDF()" class="btn btn-accent" style="padding:10px 20px; font-size:13px; gap:8px; border-radius:10px; background:linear-gradient(135deg, #818cf8, #6366f1); border:none; box-shadow:0 4px 15px rgba(99,102,241,0.25); display:flex; align-items:center; color:#fff; font-weight:600; cursor:pointer; transition:transform 0.15s, opacity 0.15s;" onmouseover="this.style.transform='translateY(-1px)';this.style.opacity='0.95';" onmouseout="this.style.transform='none';this.style.opacity='1';">
+            <i class="fa fa-file-pdf" style="font-size:14px;"></i> Export PDF Report
+          </button>
+        </div>
+
+        <div class="glass-card no-hover" style="padding:0;overflow:hidden;margin-bottom:28px;">
+          <div style="overflow-x:auto;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Status</th>
+                  <th>Time In</th>
+                  <th>Time Out</th>
+                  <th>Hours Worked</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for item in days_data %}
+                <tr style="{% if item.status == 'Present' %}background:rgba(34,197,94,0.03);{% elif item.status == 'On Leave' %}background:rgba(99,102,241,0.03);{% elif item.status == 'Absent' %}background:rgba(239,68,68,0.03);{% endif %}">
+                  <td style="font-weight:600;">{{ item.date|date:"D, d M Y" }}</td>
+                  <td>
+                    {% if item.status == 'Present' %}
+                      <span class="badge badge-present"><i class="fa fa-check"></i> Present</span>
+                    {% elif item.status == 'On Leave' %}
+                      <span class="badge" style="background:rgba(99,102,241,0.12);color:#818cf8;border:1px solid rgba(99,102,241,0.25);"><i class="fa fa-plane-departure"></i> On Leave</span>
+                    {% elif item.status == 'Absent' %}
+                      <span class="badge badge-absent"><i class="fa fa-xmark"></i> Absent</span>
+                    {% else %}
+                      <span class="badge" style="color:var(--muted);background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);"><i class="fa fa-clock"></i> Upcoming</span>
+                    {% endif %}
+                  </td>
+                  <td style="color:var(--muted);">{% if item.time_in %}{{ item.time_in|date:"H:i" }}{% else %}—{% endif %}</td>
+                  <td style="color:var(--muted);">{% if item.time_out %}{{ item.time_out|date:"H:i" }}{% else %}—{% endif %}</td>
+                  <td>
+                    {% if item.status == 'Present' %}
+                      <span class="badge badge-accent">{{ item.hours }} hrs</span>
+                    {% else %}
+                      <span style="color:var(--muted);">—</span>
+                    {% endif %}
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <script>
+      const ctx = document.getElementById('dailyHoursChart').getContext('2d');
+      new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: {{ chart_labels_json|safe }},
+          datasets: [{
+            label: 'Hours Worked',
+            data: {{ chart_hours_json|safe }},
+            backgroundColor: 'rgba(99, 102, 241, 0.75)',
+            borderColor: '#6366f1',
+            borderWidth: 1.5,
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#1e2035',
+              titleColor: '#e2e8f0',
+              bodyColor: '#94a3b8',
+              callbacks: { label: ctx => ` ${ctx.raw} hours` }
+            }
+          },
+          scales: {
+            x: { ticks: { color: '#64748b' }, grid: { color: 'rgba(255,255,255,0.04)' } },
+            y: { ticks: { color: '#64748b' }, grid: { color: 'rgba(255,255,255,0.04)' }, beginAtZero: true }
+          }
+        }
+      });
+      </script>
+
+    </div>
+  </div>
+
+  <!-- Print Preview Modal -->
+  <div id="print-preview-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(8,12,24,0.9); z-index:99999; backdrop-filter:blur(8px); justify-content:center; align-items:center;">
+    <div style="width:90%; max-width:900px; height:85%; background:#0b0f19; border:1px solid rgba(255,255,255,0.08); border-radius:16px; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 24px 60px rgba(0,0,0,0.8);">
+      
+      <!-- Modal Header -->
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 24px; border-bottom:1px solid rgba(255,255,255,0.08); background:rgba(255,255,255,0.02);">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span style="font-size:20px;">📄</span>
+          <span style="font-weight:700; font-size:15px; color:#fff;">Performance Report Preview</span>
+        </div>
+        <div style="display:flex; gap:12px;">
+          <button id="pdf-download-confirm-btn" class="btn btn-primary" style="padding:8px 16px; font-size:13px; gap:8px; display:flex; align-items:center; border-radius:8px; background:linear-gradient(135deg, #818cf8, #6366f1); border:none; color:#fff; font-weight:600; cursor:pointer;">
+            <i class="fa fa-download"></i> Save as PDF
+          </button>
+          <button onclick="closePrintPreview()" class="btn btn-ghost" style="padding:8px 16px; font-size:13px; border-radius:8px; color:var(--muted); background:none; border:none; cursor:pointer;">
+            Close Preview
+          </button>
+        </div>
+      </div>
+      
+      <!-- Modal Body (Scrollable container for preview) -->
+      <div id="print-preview-body" style="flex:1; overflow-y:auto; padding:40px; display:flex; flex-direction:column; align-items:center; gap:30px; background:#e8ecf0;">
+        <!-- Preview Pages Rendered Here -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+  window.closePrintPreview = function() {
+    document.getElementById('print-preview-modal').style.display = 'none';
+  };
+
+  window.exportPerformanceToPDF = function() {
+    const selectedPeriod = "{{ selected_month_name }} {{ selected_year }}";
+    const empUsername = "{{ request.user.username }}";
+    const previewBody = document.getElementById('print-preview-body');
+    previewBody.innerHTML = '';
+
+    const dailyChartImg = document.getElementById('dailyHoursChart').toDataURL('image/png');
+
+    const baseStyle = {
+      width: '800px', background: '#ffffff', color: '#1e293b',
+      fontFamily: "'Inter','Segoe UI',Arial,sans-serif",
+      padding: '48px', boxSizing: 'border-box',
+      border: '1px solid #e2e8f0', borderRadius: '8px', marginBottom: '20px'
+    };
+
+    const page1 = document.createElement('div');
+    Object.assign(page1.style, baseStyle);
+    page1.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:18px;margin-bottom:26px;border-bottom:3px solid #4f46e5;">
+        <div>
+          <div style="font-size:27px;font-weight:800;color:#4f46e5;letter-spacing:-0.5px;margin-bottom:2px;">FaceAtten</div>
+          <div style="font-size:10px;color:#94a3b8;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;">Biometric Attendance System</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:17px;font-weight:700;color:#1e293b;margin-bottom:3px;">Personal Performance Report</div>
+          <div style="font-size:12px;color:#4f46e5;font-weight:600;">Period: ${selectedPeriod}</div>
+          <div style="font-size:11px;color:#94a3b8;margin-top:2px;">Employee: ${empUsername}</div>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:28px;">
+        <div style="background:#f0f9ff;border:1px solid #bae6fd;border-left:4px solid #0ea5e9;border-radius:8px;padding:16px;">
+          <div style="font-size:9px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.09em;margin-bottom:5px;">Selected Period</div>
+          <div style="font-size:18px;font-weight:800;color:#1e293b;">${selectedPeriod}</div>
+        </div>
+        <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-left:4px solid #16a34a;border-radius:8px;padding:16px;">
+          <div style="font-size:9px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.09em;margin-bottom:5px;">Attendance Rate</div>
+          <div style="font-size:18px;font-weight:800;color:#1e293b;">{{ rate }}% <span style="font-size:12px;font-weight:400;color:#64748b;">({{ days_present }}/{{ total_working_days }})</span></div>
+        </div>
+        <div style="background:#f5f3ff;border:1px solid #ddd6fe;border-left:4px solid #4f46e5;border-radius:8px;padding:16px;">
+          <div style="font-size:9px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.09em;margin-bottom:5px;">Total Hours Worked</div>
+          <div style="font-size:18px;font-weight:800;color:#1e293b;">{{ total_hours }} <span style="font-size:12px;font-weight:400;color:#64748b;">hrs</span></div>
+        </div>
+        <div style="background:#fffbeb;border:1px solid #fde68a;border-left:4px solid #d97706;border-radius:8px;padding:16px;">
+          <div style="font-size:9px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.09em;margin-bottom:5px;">Monthly Rating</div>
+          <div style="font-size:17px;font-weight:800;">{% if rating == 'Excellent' %}<span style="color:#16a34a;">&#9733; Excellent</span>{% elif rating == 'Good' %}<span style="color:#2563eb;">&#10003; Good</span>{% else %}<span style="color:#dc2626;">&#9888; Poor</span>{% endif %}</div>
+        </div>
+      </div>
+
+      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:18px;">
+        <div style="font-size:10px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid #e2e8f0;">Daily Working Hours Trend</div>
+        <img src="${dailyChartImg}" style="width:100%;height:200px;object-fit:contain;">
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:28px;padding-top:12px;border-top:1px solid #e2e8f0;">
+        <div style="font-size:9px;color:#94a3b8;">FaceAtten &mdash; Confidential Employee Report</div>
+        <div style="font-size:9px;color:#94a3b8;">Page 1 of 2</div>
+      </div>
+    `;
+
+    const page2 = document.createElement('div');
+    Object.assign(page2.style, baseStyle);
+    page2.style.marginBottom = '0';
+    page2.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:14px;margin-bottom:22px;border-bottom:3px solid #4f46e5;">
+        <div style="font-size:16px;font-weight:700;color:#1e293b;">Daily Attendance Logs</div>
+        <div style="font-size:11px;color:#4f46e5;font-weight:600;">${selectedPeriod} &nbsp;&#124;&nbsp; ${empUsername}</div>
+      </div>
+
+      <table style="width:100%;border-collapse:collapse;font-size:11.5px;">
+        <thead>
+          <tr style="background:#f1f5f9;">
+            <th style="padding:10px 14px;text-align:left;font-size:9px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.07em;border-bottom:2px solid #e2e8f0;">Date</th>
+            <th style="padding:10px 14px;text-align:left;font-size:9px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.07em;border-bottom:2px solid #e2e8f0;">Status</th>
+            <th style="padding:10px 14px;text-align:left;font-size:9px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.07em;border-bottom:2px solid #e2e8f0;">Time In</th>
+            <th style="padding:10px 14px;text-align:left;font-size:9px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.07em;border-bottom:2px solid #e2e8f0;">Time Out</th>
+            <th style="padding:10px 14px;text-align:left;font-size:9px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.07em;border-bottom:2px solid #e2e8f0;">Hours Worked</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${Array.from(document.querySelectorAll('.data-table tbody tr')).map((row, i) => {
+            const cells = row.querySelectorAll('td');
+            if (cells.length < 5) return '';
+            const date = cells[0].innerText.trim();
+            const statusText = cells[1].innerText.trim();
+            const timeIn = cells[2].innerText.trim();
+            const timeOut = cells[3].innerText.trim();
+            const hoursText = cells[4].innerText.trim();
+            const isPresent = statusText.toLowerCase().includes('present');
+            const isAbsent = statusText.toLowerCase().includes('absent');
+            const isLeave = statusText.toLowerCase().includes('leave');
+            const rowBg = i % 2 === 0 ? '#ffffff' : '#f8fafc';
+            const statusColor = isPresent ? '#16a34a' : isLeave ? '#4f46e5' : isAbsent ? '#dc2626' : '#64748b';
+            const statusBg = isPresent ? '#dcfce7' : isLeave ? '#e0e7ff' : isAbsent ? '#fee2e2' : '#f1f5f9';
+            return '<tr style="background:' + rowBg + ';border-bottom:1px solid #f1f5f9;">' +
+              '<td style="padding:9px 14px;color:#1e293b;font-weight:600;">' + date + '</td>' +
+              '<td style="padding:9px 14px;"><span style="display:inline-block;padding:2px 8px;border-radius:4px;font-size:9px;font-weight:700;color:' + statusColor + ';background:' + statusBg + ';">' + statusText + '</span></td>' +
+              '<td style="padding:9px 14px;color:#475569;">' + (timeIn || '&mdash;') + '</td>' +
+              '<td style="padding:9px 14px;color:#475569;">' + (timeOut || '&mdash;') + '</td>' +
+              '<td style="padding:9px 14px;color:#4f46e5;font-weight:700;">' + (hoursText || '&mdash;') + '</td>' +
+              '</tr>';
+          }).join('')}
+        </tbody>
+      </table>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:28px;padding-top:12px;border-top:1px solid #e2e8f0;">
+        <div style="font-size:9px;color:#94a3b8;">Generated: ${new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'})} &mdash; FaceAtten</div>
+        <div style="font-size:9px;color:#94a3b8;">Page 2 of 2</div>
+      </div>
+    `;
+
+    previewBody.appendChild(page1);
+    const pageBreak = document.createElement('div');
+    pageBreak.className = 'html2pdf__page-break';
+    previewBody.appendChild(pageBreak);
+    previewBody.appendChild(page2);
+
+    document.getElementById('print-preview-modal').style.display = 'flex';
+
+    document.getElementById('pdf-download-confirm-btn').onclick = function() {
+      const confirmBtn = this;
+      const originalConfirmHTML = confirmBtn.innerHTML;
+      confirmBtn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> Saving...';
+      confirmBtn.disabled = true;
+
+      page1.style.border = 'none';
+      page2.style.border = 'none';
+
+      const downloadEl = document.createElement('div');
+      downloadEl.appendChild(page1.cloneNode(true));
+      const pbClone = document.createElement('div');
+      pbClone.className = 'html2pdf__page-break';
+      downloadEl.appendChild(pbClone);
+      downloadEl.appendChild(page2.cloneNode(true));
+      document.body.appendChild(downloadEl);
+
+      html2pdf().set({
+        margin: 10,
+        filename: 'Performance_Report_' + empUsername + '_' + selectedPeriod.replace(/\s+/g,'_') + '.pdf',
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true, letterRendering: true, backgroundColor: '#ffffff', scrollX: 0, scrollY: 0 },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+        pagebreak: { mode: ['css','legacy'], before: '.html2pdf__page-break' }
+      }).from(downloadEl).save().then(() => {
+        document.body.removeChild(downloadEl);
+        page1.style.border = '1px solid #e2e8f0';
+        page2.style.border = '1px solid #e2e8f0';
+        confirmBtn.innerHTML = originalConfirmHTML;
+        confirmBtn.disabled = false;
+        closePrintPreview();
+      }).catch(err => {
+        console.error(err);
+        document.body.removeChild(downloadEl);
+        page1.style.border = '1px solid #e2e8f0';
+        page2.style.border = '1px solid #e2e8f0';
+        confirmBtn.innerHTML = originalConfirmHTML;
+        confirmBtn.disabled = false;
+      });
+    };
+  };
+  </script>
+  {% endif %}
+
+</div>
+{% endblock %}

@@ -4,6 +4,10 @@
 
 {% block title %}FaceAtten — My Attendance{% endblock %}
 
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+
 {% block body %}
 <div class="layout-wrapper">
 
@@ -15,15 +19,59 @@
       <span>Employee Portal</span>
     </div>
     <nav class="sidebar-nav">
-      <div class="nav-label">My Attendance</div>
-      <a href="{% url 'view-my-attendance-employee-login' %}" class="nav-item active" id="nav-my-att"><span class="nav-icon"><i class="fa fa-calendar-check"></i></span>View My Attendance</a>
-      <div class="nav-label" style="margin-top:8px;">Scan</div>
-      <a href="{% url 'mark-your-attendance' %}" class="nav-item" id="nav-time-in"><span class="nav-icon"><i class="fa fa-clock"></i></span>Mark Time In</a>
-      <a href="{% url 'mark-your-attendance-out' %}" class="nav-item" id="nav-time-out"><span class="nav-icon"><i class="fa fa-right-from-bracket"></i></span>Mark Time Out</a>
+
+      <a href="{% url 'dashboard' %}" class="nav-item" id="nav-dashboard">
+        <span class="nav-icon"><i class="fa fa-gauge"></i></span>
+        My Dashboard
+      </a>
+
+      <div class="nav-group open">
+        <div class="nav-group-header">
+          <span class="nav-group-icon"><i class="fa fa-clock"></i></span>
+          Attendance
+        </div>
+        <div class="nav-group-body">
+          <a href="{% url 'mark-your-attendance' %}" class="nav-item nav-sub" id="nav-time-in">
+            <span class="nav-icon"><i class="fa fa-right-to-bracket"></i></span>
+            Mark Time In
+          </a>
+          <a href="{% url 'mark-your-attendance-out' %}" class="nav-item nav-sub" id="nav-time-out">
+            <span class="nav-icon"><i class="fa fa-right-from-bracket"></i></span>
+            Mark Time Out
+          </a>
+        </div>
+      </div>
+
+      <div class="nav-group open">
+        <div class="nav-group-header">
+          <span class="nav-group-icon"><i class="fa fa-calendar-check"></i></span>
+          My Records
+        </div>
+        <div class="nav-group-body">
+          <a href="{% url 'view-my-attendance-employee-login' %}" class="nav-item nav-sub active" id="nav-my-att">
+            <span class="nav-icon"><i class="fa fa-table-list"></i></span>
+            View My Attendance
+          </a>
+          <a href="{% url 'my-monthly-performance' %}" class="nav-item nav-sub" id="nav-my-perf">
+            <span class="nav-icon"><i class="fa fa-chart-line"></i></span>
+            My Monthly Performance
+          </a>
+          <a href="{% url 'apply-leave' %}" class="nav-item nav-sub" id="nav-apply-leave">
+            <span class="nav-icon"><i class="fa fa-plane-departure"></i></span>
+            Apply for Leave
+          </a>
+        </div>
+      </div>
+
     </nav>
     <div class="sidebar-footer">
-      <a href="{% url 'dashboard' %}" class="nav-item" id="nav-back"><span class="nav-icon"><i class="fa fa-arrow-left"></i></span>Back to Dashboard</a>
-      <a href="{% url 'logout' %}" class="nav-item" id="nav-logout" style="color:var(--danger);margin-top:4px;"><span class="nav-icon"><i class="fa fa-power-off"></i></span>Logout</a>
+      <form method="post" action="{% url 'logout' %}" style="margin:0;">
+        {% csrf_token %}
+        <button type="submit" class="nav-item" id="nav-logout" style="color:var(--danger);background:none;border:none;width:100%;cursor:pointer;font:inherit;text-align:left;">
+          <span class="nav-icon"><i class="fa fa-power-off"></i></span>
+          Logout
+        </button>
+      </form>
     </div>
   </aside>
 
@@ -39,11 +87,51 @@
     <div class="page-body">
 
       <div class="page-header animate-in">
-        <h1>My Attendance Log</h1>
-        <p>Select a date range to view your personal attendance history and hours worked</p>
+        <h1 style="display:inline-flex;align-items:center;gap:12px;flex-wrap:wrap;">
+          My Attendance Log
+          {% if is_timed_in %}
+            <span style="font-size:11px;font-weight:700;color:#22c55e;background:rgba(34,197,94,0.12);border:1px solid rgba(34,197,94,0.25);padding:2px 10px;border-radius:12px;text-transform:uppercase;letter-spacing:0.05em;line-height:normal;">Timed In</span>
+          {% else %}
+            <span style="font-size:11px;font-weight:700;color:#f59e0b;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.25);padding:2px 10px;border-radius:12px;text-transform:uppercase;letter-spacing:0.05em;line-height:normal;">Timed Out</span>
+          {% endif %}
+        </h1>
+        <p>Your personal attendance history and hours worked</p>
       </div>
 
-      <!-- Filter Card -->
+      <!-- Personal Stats Strip (always shown, Python-computed) -->
+      <div class="grid-4 animate-in-delay-1" style="margin-bottom:24px;">
+        <div class="stat-card accent">
+          <div class="stat-icon">📅</div>
+          <div class="stat-label">Days Present (Month)</div>
+          <div class="stat-value">{{ personal_stats.days_present_month }}<span style="font-size:16px;color:var(--muted);"> / {{ personal_stats.total_working_days }}</span></div>
+        </div>
+        <div class="stat-card cyan">
+          <div class="stat-icon">⏱️</div>
+          <div class="stat-label">Hours This Week</div>
+          <div class="stat-value">{{ personal_stats.hours_this_week }}<span style="font-size:16px;color:var(--muted);">h</span></div>
+        </div>
+        <div class="stat-card success">
+          <div class="stat-icon">🔥</div>
+          <div class="stat-label">Streak</div>
+          <div class="stat-value">{{ personal_stats.attendance_streak }}<span style="font-size:16px;color:var(--muted);"> days</span></div>
+        </div>
+        <div class="stat-card" style="background:rgba(245,158,11,0.08);border-color:rgba(245,158,11,0.2);">
+          <div class="stat-icon">📈</div>
+          <div class="stat-label">Monthly Rate</div>
+          <div class="stat-value" style="{% if personal_stats.attendance_rate_month >= 80 %}color:#4ade80{% elif personal_stats.attendance_rate_month >= 50 %}color:#fbbf24{% else %}color:#f87171{% endif %};">{{ personal_stats.attendance_rate_month }}%</div>
+        </div>
+      </div>
+
+      <!-- Monthly rate bar -->
+      <div class="glass-card no-hover animate-in-delay-1" style="padding:18px 24px;margin-bottom:28px;display:flex;align-items:center;gap:16px;">
+        <span style="font-size:13px;color:var(--muted);white-space:nowrap;">Last scan: <strong style="color:var(--text);">{{ personal_stats.last_scan }}</strong></span>
+        <div style="flex:1;height:7px;background:rgba(255,255,255,0.06);border-radius:4px;overflow:hidden;">
+          <div style="width:{{ personal_stats.attendance_rate_month }}%;height:100%;background:{% if personal_stats.attendance_rate_month >= 80 %}linear-gradient(90deg,#22c55e,#4ade80){% elif personal_stats.attendance_rate_month >= 50 %}linear-gradient(90deg,#f59e0b,#fbbf24){% else %}linear-gradient(90deg,#ef4444,#f87171){% endif %};border-radius:4px;"></div>
+        </div>
+        <span style="font-size:15px;font-weight:700;{% if personal_stats.attendance_rate_month >= 80 %}color:#4ade80{% elif personal_stats.attendance_rate_month >= 50 %}color:#fbbf24{% else %}color:#f87171{% endif %};">{{ personal_stats.attendance_rate_month }}%</span>
+      </div>
+
+      <!-- Date Range Filter -->
       <div class="glass-card no-hover animate-in-delay-1" style="padding:28px;max-width:480px;margin-bottom:32px;">
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;">
           <div style="width:40px;height:40px;background:rgba(99,102,241,0.15);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;">📅</div>
@@ -62,13 +150,32 @@
         </form>
       </div>
 
-      <!-- Results Table -->
       {% if qs %}
+      <!-- Summary cards for the queried range -->
+      <div class="grid-3 animate-in-delay-1" style="margin-bottom:24px;">
+        <div class="stat-card success">
+          <div class="stat-icon">✅</div>
+          <div class="stat-label">Days Present</div>
+          <div class="stat-value">{{ total_present }}</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:4px;">{{ date_range }}</div>
+        </div>
+        <div class="stat-card danger">
+          <div class="stat-icon">❌</div>
+          <div class="stat-label">Days Absent</div>
+          <div class="stat-value">{{ total_absent }}</div>
+        </div>
+        <div class="stat-card accent">
+          <div class="stat-icon">⏱️</div>
+          <div class="stat-label">Total Hours</div>
+          <div class="stat-value">{{ total_hours }}h<span style="font-size:14px;color:var(--muted);"> (avg {{ avg_hours }}h/day)</span></div>
+        </div>
+      </div>
+
       <div class="animate-in-delay-2">
         <div class="section-header" style="margin-bottom:16px;">
           <div>
             <div class="section-title">Your Attendance Records</div>
-            <div class="section-subtitle">{{ qs|length }} record{% if qs|length != 1 %}s{% endif %} found</div>
+            <div class="section-subtitle">{{ qs|length }} record{% if qs|length != 1 %}s{% endif %} — {{ date_range }}</div>
           </div>
         </div>
 
@@ -78,7 +185,6 @@
               <thead>
                 <tr>
                   <th>Date</th>
-                  <th>Employee</th>
                   <th>Status</th>
                   <th>Time In</th>
                   <th>Time Out</th>
@@ -88,23 +194,19 @@
               </thead>
               <tbody>
                 {% for item in qs %}
-                <tr>
-                  <td style="font-weight:500;">{{ item.date }}</td>
-                  <td>
-                    <div style="display:flex;align-items:center;gap:10px;">
-                      <div style="width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#6366f1,#22d3ee);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;flex-shrink:0;">{{ item.user.username|first|upper }}</div>
-                      {{ item.user.username }}
-                    </div>
-                  </td>
+                <tr style="{% if item.present %}background:rgba(34,197,94,0.04);{% elif item.is_on_leave %}background:rgba(99,102,241,0.04);{% else %}background:rgba(239,68,68,0.04);{% endif %}">
+                  <td style="font-weight:600;">{{ item.date }}</td>
                   <td>
                     {% if item.present %}
                     <span class="badge badge-present"><i class="fa fa-check"></i> Present</span>
+                    {% elif item.is_on_leave %}
+                    <span class="badge" style="background:rgba(99,102,241,0.12);color:#818cf8;border:1px solid rgba(99,102,241,0.25);"><i class="fa fa-plane-departure"></i> On Leave</span>
                     {% else %}
                     <span class="badge badge-absent"><i class="fa fa-xmark"></i> Absent</span>
                     {% endif %}
                   </td>
-                  <td style="color:var(--muted);">{% if item.time_in %}{{ item.time_in }}{% else %}—{% endif %}</td>
-                  <td style="color:var(--muted);">{% if item.time_out %}{{ item.time_out }}{% else %}—{% endif %}</td>
+                  <td style="color:var(--muted);">{% if item.time_in %}{{ item.time_in|date:"H:i" }}{% else %}—{% endif %}</td>
+                  <td style="color:var(--muted);">{% if item.time_out %}{{ item.time_out|date:"H:i" }}{% else %}—{% endif %}</td>
                   <td><span class="badge badge-accent">{{ item.hours }}</span></td>
                   <td style="color:var(--muted);">{{ item.break_hours }}</td>
                 </tr>
@@ -114,20 +216,50 @@
           </div>
         </div>
 
-        <!-- Chart -->
+        <!-- Chart.js bar chart replacing static PNG -->
         <div class="glass-card no-hover" style="padding:0;overflow:hidden;">
           <div style="padding:20px 24px;border-bottom:1px solid var(--border);">
             <div style="font-weight:700;font-size:15px;">My Hours per Day</div>
-            <div style="font-size:12px;color:var(--muted);margin-top:4px;">Bar chart of your work hours</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:4px;">{{ date_range }}</div>
           </div>
           <div style="padding:20px;">
-            <img src="{% static 'recognition/img/attendance_graphs/employee_login/1.png' %}"
-                 alt="My hours chart"
-                 style="width:100%;border-radius:10px;"
-                 onerror="this.parentElement.innerHTML='<div style=\'height:160px;display:flex;align-items:center;justify-content:center;color:var(--muted-2);font-size:13px;\'>No chart data</div>';">
+            <canvas id="myHoursChart" height="140"></canvas>
           </div>
         </div>
       </div>
+
+      <script>
+      const myLabels = {{ chart_labels|safe }};
+      const myData   = {{ chart_data|safe }};
+      const myCtx = document.getElementById('myHoursChart').getContext('2d');
+      new Chart(myCtx, {
+        type: 'bar',
+        data: {
+          labels: myLabels,
+          datasets: [{
+            label: 'Hours Worked',
+            data: myData,
+            backgroundColor: myData.map(v => v > 0 ? 'rgba(99,102,241,0.75)' : 'rgba(239,68,68,0.4)'),
+            borderColor: myData.map(v => v > 0 ? '#6366f1' : '#ef4444'),
+            borderWidth: 1.5,
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { display: false },
+            tooltip: { backgroundColor: '#1e2035', titleColor: '#e2e8f0', bodyColor: '#94a3b8',
+              callbacks: { label: ctx => ` ${ctx.raw} hours` }
+            }
+          },
+          scales: {
+            x: { ticks: { color: '#64748b', font: { size: 11 }, maxRotation: 45 }, grid: { color: 'rgba(255,255,255,0.04)' } },
+            y: { ticks: { color: '#64748b' }, grid: { color: 'rgba(255,255,255,0.04)' }, beginAtZero: true }
+          }
+        }
+      });
+      </script>
       {% endif %}
 
     </div>

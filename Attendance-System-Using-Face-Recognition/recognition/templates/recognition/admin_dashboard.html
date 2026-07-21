@@ -8,6 +8,7 @@
 
   <!-- Sidebar -->
   <aside class="sidebar">
+    <!-- Logo -->
     <div class="sidebar-logo">
       <div class="logo-icon">🧠</div>
       <h2>FaceAtten</h2>
@@ -15,48 +16,93 @@
     </div>
 
     <nav class="sidebar-nav">
-      <div class="nav-label">Management</div>
 
-      <a href="{% url 'register' %}" class="nav-item" id="nav-register">
-        <span class="nav-icon"><i class="fa fa-user-plus"></i></span>
-        Register Employee
+      <!-- 1. Dashboard -->
+      <a href="{% url 'dashboard' %}" class="nav-item active" id="nav-dashboard">
+        <span class="nav-icon"><i class="fa fa-gauge"></i></span>
+        Dashboard
       </a>
 
-      <a href="{% url 'add-photos' %}" class="nav-item" id="nav-add-photos">
-        <span class="nav-icon"><i class="fa fa-camera"></i></span>
-        Add Face Photos
-      </a>
+      <!-- 2. Attendance -->
+      <div class="nav-group">
+        <div class="nav-group-header">
+          <span class="nav-group-icon"><i class="fa fa-clock"></i></span>
+          Attendance
+        </div>
+        <div class="nav-group-body">
+          <a href="javascript:void(0)" onclick="openScanner('in')" class="nav-item nav-sub" id="nav-time-in">
+            <span class="nav-icon"><i class="fa fa-right-to-bracket"></i></span>
+            Mark Time In
+          </a>
+          <a href="javascript:void(0)" onclick="openScanner('out')" class="nav-item nav-sub" id="nav-time-out">
+            <span class="nav-icon"><i class="fa fa-right-from-bracket"></i></span>
+            Mark Time Out
+          </a>
+        </div>
+      </div>
 
-      <a href="{% url 'train' %}" class="nav-item" id="nav-train" onclick="return confirmTrain()">
-        <span class="nav-icon"><i class="fa fa-brain"></i></span>
-        Train Model
-      </a>
+      <!-- 3. Reports -->
+      <div class="nav-group">
+        <div class="nav-group-header">
+          <span class="nav-group-icon"><i class="fa fa-chart-bar"></i></span>
+          Reports & Leaves
+        </div>
+        <div class="nav-group-body">
+          <a href="{% url 'view-attendance-home' %}" class="nav-item nav-sub" id="nav-overview">
+            <span class="nav-icon"><i class="fa fa-house"></i></span>
+            Overview
+          </a>
+          <a href="{% url 'view-attendance-employee' %}" class="nav-item nav-sub" id="nav-by-emp">
+            <span class="nav-icon"><i class="fa fa-user"></i></span>
+            By Employee
+          </a>
+          <a href="{% url 'view-attendance-date' %}" class="nav-item nav-sub" id="nav-by-date">
+            <span class="nav-icon"><i class="fa fa-calendar"></i></span>
+            By Date
+          </a>
+          <a href="{% url 'view-attendance-month' %}" class="nav-item nav-sub" id="nav-by-month">
+            <span class="nav-icon"><i class="fa fa-calendar-days"></i></span>
+            By Month
+          </a>
+          <a href="{% url 'view-leave-requests' %}" class="nav-item nav-sub" id="nav-leaves">
+            <span class="nav-icon"><i class="fa fa-plane-departure"></i></span>
+            Leave Requests
+          </a>
+        </div>
+      </div>
 
-      <div class="nav-label" style="margin-top:8px;">Reports</div>
+      <!-- 4. Employees -->
+      <div class="nav-group">
+        <div class="nav-group-header">
+          <span class="nav-group-icon"><i class="fa fa-users"></i></span>
+          Employees
+        </div>
+        <div class="nav-group-body">
+          <a href="{% url 'register' %}" class="nav-item nav-sub" id="nav-register">
+            <span class="nav-icon"><i class="fa fa-user-plus"></i></span>
+            Register New Person
+          </a>
+          <a href="{% url 'add-photos' %}" class="nav-item nav-sub" id="nav-photos">
+            <span class="nav-icon"><i class="fa fa-camera"></i></span>
+            Add Face Photos
+          </a>
+          <a href="{% url 'grant-override' %}" class="nav-item nav-sub" id="nav-override">
+            <span class="nav-icon"><i class="fa fa-unlock"></i></span>
+            Emergency Override
+          </a>
+        </div>
+      </div>
 
-      <a href="{% url 'view-attendance-home' %}" class="nav-item" id="nav-reports">
-        <span class="nav-icon"><i class="fa fa-chart-bar"></i></span>
-        Attendance Reports
-      </a>
-
-      <div class="nav-label" style="margin-top:8px;">Attendance</div>
-
-      <a href="{% url 'mark-your-attendance' %}" class="nav-item" id="nav-time-in">
-        <span class="nav-icon"><i class="fa fa-clock"></i></span>
-        Mark Time In
-      </a>
-
-      <a href="{% url 'mark-your-attendance-out' %}" class="nav-item" id="nav-time-out">
-        <span class="nav-icon"><i class="fa fa-right-from-bracket"></i></span>
-        Mark Time Out
-      </a>
     </nav>
 
     <div class="sidebar-footer">
-      <a href="{% url 'logout' %}" class="nav-item" id="nav-logout" style="color:var(--danger);">
-        <span class="nav-icon"><i class="fa fa-power-off"></i></span>
-        Logout
-      </a>
+      <form method="post" action="{% url 'logout' %}" style="margin:0;">
+        {% csrf_token %}
+        <button type="submit" class="nav-item" id="nav-logout" style="color:var(--danger);background:none;border:none;width:100%;cursor:pointer;font:inherit;text-align:left;">
+          <span class="nav-icon"><i class="fa fa-power-off"></i></span>
+          Logout
+        </button>
+      </form>
     </div>
   </aside>
 
@@ -66,21 +112,51 @@
       <div class="topbar-title">Admin Dashboard</div>
       <div class="topbar-right">
         <span style="font-size:13px;color:var(--muted);">Welcome,</span>
-        <span style="font-size:14px;font-weight:600;">admin</span>
-        <div class="topbar-avatar">A</div>
+        <span style="font-size:14px;font-weight:600;">{{ user.username }}</span>
+        <div class="topbar-avatar">{{ user.username|first|upper }}</div>
       </div>
     </div>
 
     <div class="page-body">
 
-      <!-- Header -->
-      <div class="page-header animate-in">
-        <h1>Dashboard Overview</h1>
-        <p>Manage employees, train models, and view attendance reports from here.</p>
+      <!-- Live KPI Cards -->
+      <div class="grid-4 animate-in" style="margin-bottom:32px;">
+
+        <div class="stat-card accent">
+          <div class="stat-icon">👥</div>
+          <div class="stat-label">Total Employees</div>
+          <div class="stat-value">{{ total_num_of_emp|default:"0" }}</div>
+        </div>
+
+        <div class="stat-card cyan">
+          <div class="stat-icon">✅</div>
+          <div class="stat-label">Present Today</div>
+          <div class="stat-value">{{ emp_present_today|default:"0" }}</div>
+        </div>
+
+        <div class="stat-card danger">
+          <div class="stat-icon">❌</div>
+          <div class="stat-label">Absent Today</div>
+          <div class="stat-value">{{ absent_today|default:"0" }}</div>
+        </div>
+
+        <div class="stat-card success">
+          <div class="stat-icon">📈</div>
+          <div class="stat-label">Attendance Rate</div>
+          <div class="stat-value" style="font-size:32px;">{{ rate_today|default:"0" }}%</div>
+        </div>
+
       </div>
 
       <!-- Feature Cards Grid -->
-      <div class="grid-4 animate-in-delay-1">
+      <div class="section-header animate-in-delay-1">
+        <div>
+          <div class="section-title">Quick Actions</div>
+          <div class="section-subtitle">Manage your attendance system</div>
+        </div>
+      </div>
+
+      <div class="grid-4 animate-in-delay-1" style="margin-bottom:32px;">
 
         <a href="{% url 'register' %}" class="action-card indigo" id="card-register">
           <div class="card-icon">👤</div>
@@ -92,14 +168,7 @@
         <a href="{% url 'add-photos' %}" class="action-card cyan" id="card-photos">
           <div class="card-icon">📸</div>
           <h3>Add Face Photos</h3>
-          <p>Capture 300 face images for training the recognition model</p>
-          <span class="arrow">→</span>
-        </a>
-
-        <a href="{% url 'train' %}" class="action-card amber" id="card-train" onclick="return confirmTrain()">
-          <div class="card-icon">🧠</div>
-          <h3>Train Model</h3>
-          <p>Train the SVM classifier on all captured face datasets</p>
+          <p>Capture face embeddings — model trains automatically in seconds</p>
           <span class="arrow">→</span>
         </a>
 
@@ -110,36 +179,76 @@
           <span class="arrow">→</span>
         </a>
 
+        <a href="{% url 'grant-override' %}" class="action-card amber" id="card-override">
+          <div class="card-icon">🔓</div>
+          <h3>Emergency Override</h3>
+          <p>Grant an employee one extra Time In or Time Out for today</p>
+          <span class="arrow">→</span>
+        </a>
+
       </div>
 
-      <!-- Quick Actions -->
-      <div style="margin-top:32px;" class="animate-in-delay-2">
-        <div class="section-header">
-          <div>
-            <div class="section-title">Quick Attendance</div>
-            <div class="section-subtitle">Start the webcam directly for attendance marking</div>
+      <!-- Bottom row: Quick Attendance + Activity Feed -->
+      <div class="grid-2 animate-in-delay-2" style="gap:24px;">
+
+        <!-- Quick Attendance -->
+        <div>
+          <div class="section-header" style="margin-bottom:16px;">
+            <div>
+              <div class="section-title">Quick Attendance</div>
+              <div class="section-subtitle">Face ID scanner — runs in your browser</div>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <a href="javascript:void(0)" onclick="openScanner('in')" class="glass-card no-hover" id="quick-in"
+               style="display:flex;align-items:center;gap:20px;padding:20px;text-decoration:none;border-color:rgba(34,197,94,0.2);cursor:pointer;">
+              <div style="width:48px;height:48px;border-radius:14px;background:rgba(34,197,94,0.15);display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 0 20px rgba(34,197,94,0.2);">🟢</div>
+              <div>
+                <div style="font-weight:700;font-size:15px;margin-bottom:2px;">Mark Time In</div>
+                <div style="font-size:12px;color:var(--muted);">Browser Face ID scan</div>
+              </div>
+              <i class="fa fa-arrow-right" style="margin-left:auto;color:var(--success);"></i>
+            </a>
+            <a href="javascript:void(0)" onclick="openScanner('out')" class="glass-card no-hover" id="quick-out"
+               style="display:flex;align-items:center;gap:20px;padding:20px;text-decoration:none;border-color:rgba(239,68,68,0.2);cursor:pointer;">
+              <div style="width:48px;height:48px;border-radius:14px;background:rgba(239,68,68,0.12);display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 0 20px rgba(239,68,68,0.18);">🔴</div>
+              <div>
+                <div style="font-weight:700;font-size:15px;margin-bottom:2px;">Mark Time Out</div>
+                <div style="font-size:12px;color:var(--muted);">Browser Face ID scan</div>
+              </div>
+              <i class="fa fa-arrow-right" style="margin-left:auto;color:var(--danger);"></i>
+            </a>
           </div>
         </div>
-        <div class="grid-2">
-          <a href="{% url 'mark-your-attendance' %}" class="glass-card no-hover" id="quick-in"
-             style="display:flex;align-items:center;gap:20px;padding:24px;text-decoration:none;border-color:rgba(34,197,94,0.2);">
-            <div style="width:52px;height:52px;border-radius:14px;background:rgba(34,197,94,0.15);display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:0 0 20px rgba(34,197,94,0.2);">🟢</div>
+
+        <!-- Recent Activity Feed -->
+        <div>
+          <div class="section-header" style="margin-bottom:16px;">
             <div>
-              <div style="font-weight:700;font-size:16px;margin-bottom:4px;">Mark Time In</div>
-              <div style="font-size:13px;color:var(--muted);">Launch webcam for entry scan</div>
+              <div class="section-title">Recent Activity</div>
+              <div class="section-subtitle">Latest attendance scans</div>
             </div>
-            <i class="fa fa-arrow-right" style="margin-left:auto;color:var(--success);"></i>
-          </a>
-          <a href="{% url 'mark-your-attendance-out' %}" class="glass-card no-hover" id="quick-out"
-             style="display:flex;align-items:center;gap:20px;padding:24px;text-decoration:none;border-color:rgba(239,68,68,0.2);">
-            <div style="width:52px;height:52px;border-radius:14px;background:rgba(239,68,68,0.12);display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:0 0 20px rgba(239,68,68,0.18);">🔴</div>
-            <div>
-              <div style="font-weight:700;font-size:16px;margin-bottom:4px;">Mark Time Out</div>
-              <div style="font-size:13px;color:var(--muted);">Launch webcam for exit scan</div>
-            </div>
-            <i class="fa fa-arrow-right" style="margin-left:auto;color:var(--danger);"></i>
-          </a>
+          </div>
+          <div class="glass-card no-hover" style="padding:0;overflow:hidden;">
+            {% if recent_activity %}
+              {% for event in recent_activity %}
+              <div style="display:flex;align-items:center;gap:14px;padding:14px 20px;{% if not forloop.last %}border-bottom:1px solid var(--border);{% endif %}">
+                <div style="width:38px;height:38px;border-radius:50%;background:{% if event.is_out %}rgba(245,158,11,0.15){% else %}rgba(34,197,94,0.12){% endif %};display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;color:{% if event.is_out %}#fbbf24{% else %}#4ade80{% endif %};flex-shrink:0;">{{ event.username|first|upper }}</div>
+                <div style="flex:1;min-width:0;">
+                  <div style="font-weight:600;font-size:14px;">{{ event.username }}</div>
+                  <div style="font-size:12px;color:{% if event.is_out %}#fbbf24{% else %}#4ade80{% endif %};">{{ event.action }}</div>
+                </div>
+                <div style="font-size:11px;color:var(--muted);white-space:nowrap;">{{ event.timestamp }}</div>
+              </div>
+              {% endfor %}
+            {% else %}
+              <div style="padding:32px;text-align:center;color:var(--muted);font-size:13px;">
+                No attendance scans recorded yet.
+              </div>
+            {% endif %}
+          </div>
         </div>
+
       </div>
 
     </div>
@@ -147,9 +256,182 @@
 
 </div>
 
+<!-- Face ID Scanner Modal -->
+<style>
+.scan-modal-overlay{display:none;position:fixed;inset:0;background:rgba(5,7,20,.94);backdrop-filter:blur(16px);z-index:1000;align-items:center;justify-content:center;flex-direction:column;gap:32px}.scan-modal-overlay.active{display:flex}.scan-header{text-align:center}.scan-header h2{font-size:22px;font-weight:800;margin:0 0 4px}.scan-header p{font-size:13px;color:var(--muted);margin:0}.scan-ring-wrap{position:relative;width:280px;height:280px;display:flex;align-items:center;justify-content:center}.scan-video{width:224px;height:224px;border-radius:50%;object-fit:cover;transform:scaleX(-1);background:#0d1225;display:block}.scan-ring-static{border:3px solid rgba(99,102,241,.1);border-radius:50%;position:absolute;inset:0}.scan-ring-spin{border:4px solid transparent;border-top-color:#6366f1;border-right-color:#22d3ee;border-radius:50%;position:absolute;inset:-10px;animation:faceid-spin 1.2s linear infinite;filter:drop-shadow(0 0 8px #6366f1);transition:border-color .5s}.scan-ring-spin.mode-out{border-top-color:#f59e0b;border-right-color:#fb923c;filter:drop-shadow(0 0 8px #f59e0b)}.scan-ring-spin.success-in,.scan-ring-spin.success-out{border-top-color:#22c55e;border-right-color:#4ade80;filter:drop-shadow(0 0 16px #22c55e);animation-duration:.5s}.scan-ring-spin.fail{border-top-color:#ef4444;border-right-color:#f87171;filter:drop-shadow(0 0 8px #ef4444)}.scan-ring-outer{border:2px solid transparent;border-bottom-color:rgba(34,211,238,.3);border-radius:50%;position:absolute;inset:-20px;animation:faceid-spin 2s linear infinite reverse;transition:border-color .5s}.scan-ring-outer.mode-out{border-bottom-color:rgba(245,158,11,.3)}@keyframes faceid-spin{to{transform:rotate(360deg)}}.scan-bracket{position:absolute;width:36px;height:36px;border-color:rgba(99,102,241,.6);border-style:solid;transition:border-color .5s}.scan-bracket.tl{top:4px;left:4px;border-width:3px 0 0 3px;border-radius:6px 0 0 0}.scan-bracket.tr{top:4px;right:4px;border-width:3px 3px 0 0;border-radius:0 6px 0 0}.scan-bracket.bl{bottom:4px;left:4px;border-width:0 0 3px 3px;border-radius:0 0 0 6px}.scan-bracket.br{bottom:4px;right:4px;border-width:0 3px 3px 0;border-radius:0 0 6px 0}.scan-bracket.mode-out{border-color:rgba(245,158,11,.6)}.scan-bracket.success{border-color:rgba(34,197,94,.8)}.scan-bracket.fail-b{border-color:rgba(239,68,68,.8)}.scan-line{position:absolute;left:14px;right:14px;height:2px;background:linear-gradient(90deg,transparent,rgba(99,102,241,.8),rgba(34,211,238,.6),transparent);border-radius:2px;animation:scan-sweep 2s ease-in-out infinite;top:50%}@keyframes scan-sweep{0%{transform:translateY(-90px);opacity:0}10%{opacity:1}90%{opacity:1}100%{transform:translateY(90px);opacity:0}}.scan-status{text-align:center}.scan-status-icon{font-size:42px;line-height:1;margin-bottom:10px;min-height:52px;display:flex;align-items:center;justify-content:center}.scan-status-text{font-size:16px;font-weight:700;color:var(--text);margin-bottom:4px}.scan-status-sub{font-size:13px;color:var(--muted)}.scan-result{display:none;flex-direction:column;align-items:center;gap:6px;padding:20px 32px;border-radius:16px;border:1px solid;text-align:center;animation:slide-up .4s ease;min-width:240px}.scan-result.show{display:flex}.scan-result.success{background:rgba(34,197,94,.1);border-color:rgba(34,197,94,.3)}.scan-result.fail{background:rgba(239,68,68,.1);border-color:rgba(239,68,68,.3)}.scan-result-name{font-size:20px;font-weight:800}.scan-result-conf{font-size:12px;color:var(--muted)}@keyframes slide-up{from{transform:translateY(12px);opacity:0}to{transform:translateY(0);opacity:1}}.scan-close-btn{position:fixed;top:24px;right:24px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.07);border:1px solid var(--border);color:var(--muted);font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;z-index:1001}.scan-close-btn:hover{background:rgba(255,255,255,.12);color:var(--text)}.mode-badge{padding:5px 16px;border-radius:20px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.1em}.mode-badge.in{background:rgba(34,197,94,.15);color:#4ade80;border:1px solid rgba(34,197,94,.3)}.mode-badge.out{background:rgba(245,158,11,.15);color:#fbbf24;border:1px solid rgba(245,158,11,.3)}.scan-retry-btn{margin-top:8px;padding:8px 20px;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid var(--border);background:rgba(255,255,255,.06);color:var(--text);transition:all .2s}.scan-retry-btn:hover{background:rgba(255,255,255,.1)}
+</style>
+
+<div class="scan-modal-overlay" id="scan-modal">
+  <button class="scan-close-btn" onclick="closeScanner()" title="Close">✕</button>
+  <div class="scan-header">
+    <h2 id="scan-title">Mark Time In</h2>
+    <p id="scan-subtitle">Look straight at the camera</p>
+  </div>
+  <div class="mode-badge in" id="mode-badge">TIME IN</div>
+  <div class="scan-ring-wrap" id="scan-ring-wrap">
+    <div class="scan-ring-static"></div>
+    <div class="scan-ring-spin" id="scan-ring-spin"></div>
+    <div class="scan-ring-outer" id="scan-ring-outer"></div>
+    <div class="scan-bracket tl" id="br-tl"></div>
+    <div class="scan-bracket tr" id="br-tr"></div>
+    <div class="scan-bracket bl" id="br-bl"></div>
+    <div class="scan-bracket br" id="br-br"></div>
+    <div class="scan-line" id="scan-line"></div>
+    <video id="scan-video" class="scan-video" autoplay muted playsinline></video>
+    <canvas id="scan-canvas" style="display:none;"></canvas>
+  </div>
+  <div class="scan-status">
+    <div class="scan-status-icon" id="scan-icon">👁️</div>
+    <div class="scan-status-text" id="scan-text">Initializing camera…</div>
+    <div class="scan-status-sub" id="scan-sub">Please wait</div>
+  </div>
+  <div class="scan-result" id="scan-result">
+    <div class="scan-status-icon" id="result-icon">✅</div>
+    <div class="scan-result-name" id="result-name"></div>
+    <div class="scan-result-conf" id="result-conf"></div>
+    <div id="result-msg" style="font-size:13px;color:var(--muted);margin-top:4px;"></div>
+    <button class="scan-retry-btn" onclick="retryScanner()"><i class="fa fa-rotate-right"></i> Scan Again</button>
+  </div>
+</div>
+
 <script>
-function confirmTrain() {
-  return confirm("⚠️  Training the model may take up to 5 minutes.\nThe page will be unresponsive during training.\n\nDo you want to continue?");
+const SCAN_CSRF='{{ csrf_token }}';
+const SCAN_URL='{% url "api-scan-attendance" %}';
+let scanStream=null,scanMode='in',scanActive=false,scanDone=false,scanFrameId=null,retryCount=0;
+const MAX_RETRIES=20;
+let eyeStatesSeen = { open: false, closed: false };
+let livenessVerified = false;
+
+async function openScanner(mode){
+  scanMode=mode;scanDone=false;scanActive=false;retryCount=0;
+  eyeStatesSeen = { open: false, closed: false };
+  livenessVerified = false;
+  const ring=document.getElementById('scan-ring-spin');
+  const outer=document.getElementById('scan-ring-outer');
+  const badge=document.getElementById('mode-badge');
+  const brs=['br-tl','br-tr','br-bl','br-br'].map(id=>document.getElementById(id));
+  document.getElementById('scan-title').textContent=mode==='in'?'Mark Time In':'Mark Time Out';
+  document.getElementById('scan-subtitle').textContent='Look straight at the camera';
+  ring.className='scan-ring-spin'+(mode==='out'?' mode-out':'');
+  outer.className='scan-ring-outer'+(mode==='out'?' mode-out':'');
+  badge.className='mode-badge '+mode;
+  badge.textContent=mode==='in'?'TIME IN':'TIME OUT';
+  brs.forEach(b=>{b.className='scan-bracket '+b.id.replace('br-','')});
+  document.getElementById('scan-icon').textContent='👁️';
+  document.getElementById('scan-text').textContent='Starting camera…';
+  document.getElementById('scan-sub').textContent='Please wait';
+  document.getElementById('scan-result').classList.remove('show','success','fail');
+  const statusEl = document.querySelector('.scan-status');
+  if (statusEl) statusEl.style.display = 'block';
+
+  document.getElementById('scan-modal').classList.add('active');
+  try{
+    scanStream=await navigator.mediaDevices.getUserMedia({video:{width:640,height:480,facingMode:'user'},audio:false});
+    const video=document.getElementById('scan-video');
+    video.srcObject=scanStream;await video.play();
+    document.getElementById('scan-text').textContent='Hold still…';
+    document.getElementById('scan-sub').textContent='Scanning your face';
+    scanActive=true;
+    scanFrameId=setTimeout(doScanLoop,100);
+  }catch(err){
+    document.getElementById('scan-text').textContent='Camera unavailable';
+    document.getElementById('scan-sub').textContent=err.message;
+  }
 }
+
+async function doScanLoop(){
+  if(!scanActive||scanDone)return;
+  const video=document.getElementById('scan-video');
+  const canvas=document.getElementById('scan-canvas');
+  if(video.readyState<2){scanFrameId=setTimeout(doScanLoop,100);return;}
+  canvas.width=video.videoWidth||640;canvas.height=video.videoHeight||480;
+  const ctx=canvas.getContext('2d');
+  ctx.save();ctx.scale(-1,1);ctx.drawImage(video,-canvas.width,0,canvas.width,canvas.height);ctx.restore();
+  const imgUrl=canvas.toDataURL('image/jpeg',0.7);
+  
+  let scanTextVal = `Scanning… (attempt ${retryCount + 1})`;
+  if (livenessVerified) {
+    scanTextVal = "Blink verified! Logging attendance...";
+  } else if (eyeStatesSeen.open && !eyeStatesSeen.closed) {
+    scanTextVal = "Please blink your eyes...";
+  } else if (eyeStatesSeen.closed && !eyeStatesSeen.open) {
+    scanTextVal = "Open your eyes...";
+  }
+  document.getElementById('scan-text').textContent = scanTextVal;
+
+  try{
+    const resp=await fetch(SCAN_URL,{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':SCAN_CSRF},body:JSON.stringify({image:imgUrl,mode:scanMode,liveness_verified:livenessVerified})});
+    const data=await resp.json();
+    if(data.error&&!data.error.includes('No face')){showScanResult(false,null,0,data.error);return;}
+    if(data.marked&&data.name){showScanResult(true,data.name,data.confidence,data.message);return;}
+    
+    if (data.name) {
+      if (data.eye_state === 'open') eyeStatesSeen.open = true;
+      if (data.eye_state === 'closed') eyeStatesSeen.closed = true;
+
+      if (eyeStatesSeen.open && eyeStatesSeen.closed) {
+        livenessVerified = true;
+        doScanLoop(); // fire immediately after blink confirmed
+      } else {
+        document.getElementById('scan-sub').textContent = 'Liveness check: processing blink…';
+        scanFrameId = setTimeout(doScanLoop, 150);
+      }
+    } else {
+      retryCount++;
+      if(retryCount>=MAX_RETRIES){showScanResult(false,null,0,'Could not recognize face. Check lighting and ensure model is trained.');return;}
+      document.getElementById('scan-sub').textContent='Adjusting…';
+      scanFrameId=setTimeout(doScanLoop,300);
+    }
+  } catch(err) {
+    retryCount++;
+    if(retryCount>=MAX_RETRIES){showScanResult(false,null,0,'Network error: '+err.message);return;}
+    scanFrameId=setTimeout(doScanLoop,400);
+  }
+}
+
+function showScanResult(success,name,confidence,message){
+  scanDone=true;scanActive=false;clearTimeout(scanFrameId);
+  const ring=document.getElementById('scan-ring-spin');
+  const brs=['br-tl','br-tr','br-bl','br-br'].map(id=>document.getElementById(id));
+  const result=document.getElementById('scan-result');
+  const statusEl = document.querySelector('.scan-status');
+  if (statusEl) statusEl.style.display = 'none';
+
+  if(success){
+    ring.classList.add(scanMode==='in'?'success-in':'success-out');
+    brs.forEach(b=>b.classList.add('success'));
+    result.classList.add('show','success');
+    document.getElementById('result-icon').textContent='✅';
+    document.getElementById('result-name').textContent=name;
+    document.getElementById('result-conf').textContent='Confidence: '+(confidence*100).toFixed(1)+'%';
+    document.getElementById('result-msg').textContent=message;
+    setTimeout(()=>{if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null;}},1500);
+
+    // Auto-close and refresh stats
+    setTimeout(() => {
+      closeScanner();
+      window.location.reload();
+    }, 2500);
+  }else{
+    ring.classList.add('fail');
+    brs.forEach(b=>b.classList.add('fail-b'));
+    document.getElementById('scan-icon').textContent='❌';
+    document.getElementById('scan-text').textContent='Not Recognized';
+    document.getElementById('scan-sub').textContent='Please try again';
+    result.classList.add('show','fail');
+    document.getElementById('result-icon').textContent='❌';
+    document.getElementById('result-name').textContent='Face Not Found';
+    document.getElementById('result-conf').textContent='';
+    document.getElementById('result-msg').textContent=message||'Could not match face. Ensure model is trained.';
+    if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null;}
+  }
+}
+function retryScanner(){openScanner(scanMode);}
+function closeScanner(){
+  scanActive=false;scanDone=true;clearTimeout(scanFrameId);
+  if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null;}
+  document.getElementById('scan-modal').classList.remove('active');
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeScanner();});
 </script>
 {% endblock %}

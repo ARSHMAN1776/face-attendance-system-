@@ -18,34 +18,20 @@
 
 <div class="auth-wrapper">
 
-  <!-- Left panel -->
-  <div class="auth-panel">
-    <div class="panel-logo">🧠</div>
-    <h1>Face Recognition<br>Attendance</h1>
-    <p>A smarter way to track employee attendance using AI-powered facial recognition technology.</p>
-
-    <div class="features">
-      <div class="feature-item">
-        <div class="feature-icon">👁️</div>
-        <div class="feature-text">Real-time face detection &amp; recognition</div>
-      </div>
-      <div class="feature-item">
-        <div class="feature-icon">📊</div>
-        <div class="feature-text">Detailed attendance analytics &amp; reports</div>
-      </div>
-      <div class="feature-item">
-        <div class="feature-icon">⚡</div>
-        <div class="feature-text">Under 1 second recognition speed</div>
-      </div>
+  <!-- Left Decorative Panel (Product presentation, full screen) -->
+  <div class="auth-panel-left-full">
+    <div style="text-align:center;">
+      <img src="{% static 'recognition/img/login_face_scan.png' %}" alt="Biometric Scan Illustration" style="max-width:70%;height:auto;margin-bottom:28px;filter:drop-shadow(0 8px 24px rgba(34,211,238,0.15));">
+      <h1 style="font-size:2.25rem;font-weight:800;line-height:1.2;margin-bottom:1rem;background:linear-gradient(135deg, var(--text), var(--muted));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">Face Recognition<br>Attendance</h1>
+      <p style="color:var(--muted);max-width:380px;margin:0 auto;font-size:14px;line-height:1.6;">A smarter way to track employee attendance using AI-powered facial recognition technology.</p>
     </div>
   </div>
 
-  <!-- Right panel -->
-  <div class="auth-form-panel">
-    <div class="auth-form-box animate-in">
-
+  <!-- Right Form Panel (Full screen) -->
+  <div class="auth-form-panel-right-full">
+    <div class="auth-form-content-box">
       <div style="margin-bottom:32px;">
-        <div style="width:48px;height:48px;background:linear-gradient(135deg,#6366f1,#22d3ee);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:24px;margin-bottom:20px;box-shadow:0 8px 24px rgba(99,102,241,0.4);">🔐</div>
+        <div style="width:48px;height:48px;background:linear-gradient(135deg,#6366f1,#22d3ee);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:24px;margin-bottom:18px;box-shadow:0 8px 24px rgba(99,102,241,0.4);">🔐</div>
         <h2>Welcome back</h2>
         <div class="auth-subtitle">Sign in to your account to continue</div>
       </div>
@@ -53,17 +39,24 @@
       <form method="POST" id="login-form">
         {% csrf_token %}
         {{ form|crispy }}
-        <button type="submit" class="btn btn-primary btn-full btn-lg" style="margin-top:8px;" id="login-submit-btn">
-          <i class="fa fa-arrow-right-to-bracket"></i>
-          Sign In
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;font-size:13px;margin-top:-8px;">
+          <label style="display:inline-flex;align-items:center;gap:8px;margin:0;cursor:pointer;text-transform:none;letter-spacing:normal;">
+            <input type="checkbox" name="remember_me">
+            Keep me logged in
+          </label>
+          <a href="javascript:void(0)" onclick="alert('Please contact your system administrator to reset your password.')" class="auth-link" style="color:var(--cyan);font-weight:500;">Forgot password?</a>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-full btn-lg" id="login-submit-btn">
+          Sign In <i class="fa fa-arrow-right" style="margin-left:8px;font-size:13px;"></i>
         </button>
       </form>
 
       <div class="divider"></div>
-      <p style="text-align:center;font-size:13px;color:var(--muted);">
-        <a href="{% url 'home' %}" class="auth-link"><i class="fa fa-arrow-left" style="font-size:11px;"></i> Back to Home</a>
+      <p style="text-align:center;font-size:13px;color:var(--muted);margin-bottom:0;">
+        <a href="{% url 'home' %}" class="auth-link"><i class="fa fa-arrow-left" style="font-size:11px;margin-right:4px;"></i> Back to Home</a>
       </p>
-
     </div>
   </div>
 
@@ -78,5 +71,32 @@
   {% endfor %}
 </div>
 {% endif %}
+
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var pwd = document.querySelector('#login-form input[type="password"]');
+    if (!pwd) return;
+
+    // Wrap the password input so the toggle can sit inside it
+    var wrap = document.createElement('div');
+    wrap.className = 'password-wrap';
+    pwd.parentNode.insertBefore(wrap, pwd);
+    wrap.appendChild(pwd);
+
+    var toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'password-toggle';
+    toggle.setAttribute('aria-label', 'Show password');
+    toggle.innerHTML = '<i class="fa fa-eye"></i>';
+    wrap.appendChild(toggle);
+
+    toggle.addEventListener('click', function () {
+      var hidden = pwd.type === 'password';
+      pwd.type = hidden ? 'text' : 'password';
+      toggle.innerHTML = hidden ? '<i class="fa fa-eye-slash"></i>' : '<i class="fa fa-eye"></i>';
+      toggle.setAttribute('aria-label', hidden ? 'Hide password' : 'Show password');
+    });
+  });
+</script>
 </body>
 </html>

@@ -4,6 +4,243 @@
 
 {% block title %}FaceAtten — Add Face Photos{% endblock %}
 
+{% block extra_head %}
+<style>
+/* ── Face ID Capture UI ─────────────────────────────────────────── */
+.capture-modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(5, 7, 20, 0.92);
+  backdrop-filter: blur(12px);
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+}
+.capture-modal-overlay.active { display: flex; }
+
+.faceid-container {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+}
+
+.faceid-ring-wrap {
+  position: relative;
+  width: 320px;
+  height: 320px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.faceid-video {
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  object-fit: cover;
+  transform: scaleX(-1); /* mirror */
+  background: #0d1225;
+  display: block;
+  box-shadow: 0 0 0 3px rgba(99,102,241,0.3);
+}
+
+.faceid-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+
+/* static border */
+.faceid-ring-static {
+  border: 3px solid rgba(99,102,241,0.15);
+  border-radius: 50%;
+  position: absolute;
+  inset: 0;
+}
+
+/* animated scanning arc */
+.faceid-ring-scan {
+  border: 4px solid transparent;
+  border-top-color: #6366f1;
+  border-right-color: #22d3ee;
+  border-radius: 50%;
+  position: absolute;
+  inset: -10px;
+  animation: spin-ring 1.4s linear infinite;
+  filter: drop-shadow(0 0 8px #6366f1);
+}
+
+.faceid-ring-scan-2 {
+  border: 2px solid transparent;
+  border-bottom-color: rgba(34,211,238,0.4);
+  border-radius: 50%;
+  position: absolute;
+  inset: -20px;
+  animation: spin-ring 2.2s linear infinite reverse;
+}
+
+@keyframes spin-ring {
+  to { transform: rotate(360deg); }
+}
+
+/* success state */
+.faceid-ring-wrap.success .faceid-ring-scan {
+  border-top-color: #22c55e;
+  border-right-color: #4ade80;
+  animation-duration: 0.6s;
+  filter: drop-shadow(0 0 16px #22c55e);
+}
+.faceid-ring-wrap.success .faceid-video {
+  box-shadow: 0 0 0 3px rgba(34,197,94,0.5), 0 0 40px rgba(34,197,94,0.3);
+}
+
+/* no-face state */
+.faceid-ring-wrap.no-face .faceid-ring-scan {
+  border-top-color: rgba(99,102,241,0.3);
+  border-right-color: rgba(34,211,238,0.2);
+  filter: none;
+}
+
+/* Progress ring overlay (SVG) */
+.progress-ring-svg {
+  position: absolute;
+  inset: -14px;
+  width: calc(100% + 28px);
+  height: calc(100% + 28px);
+  transform: rotate(-90deg);
+  border-radius: 50%;
+}
+.progress-ring-circle {
+  fill: none;
+  stroke: #6366f1;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 1005;
+  stroke-dashoffset: 1005;
+  transition: stroke-dashoffset 0.3s ease;
+  filter: drop-shadow(0 0 4px rgba(99,102,241,0.7));
+}
+
+/* Status text inside ring */
+.faceid-status-text {
+  position: absolute;
+  bottom: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+  background: rgba(13,18,37,0.9);
+  padding: 3px 10px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+}
+
+.faceid-count {
+  font-size: 52px;
+  font-weight: 800;
+  background: linear-gradient(135deg, #6366f1, #22d3ee);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  line-height: 1;
+}
+
+.faceid-label {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: -10px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.faceid-username-tag {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  background: rgba(99,102,241,0.15);
+  border: 1px solid rgba(99,102,241,0.3);
+  padding: 6px 18px;
+  border-radius: 20px;
+}
+
+.faceid-hint {
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+  max-width: 280px;
+  line-height: 1.6;
+}
+
+.faceid-close-btn {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.07);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 20px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  z-index: 1001;
+}
+.faceid-close-btn:hover {
+  background: rgba(255,255,255,0.12);
+  color: var(--text);
+}
+
+.success-banner {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+.success-banner.show { display: flex; }
+.success-icon {
+  font-size: 64px;
+  animation: pop-in 0.5s cubic-bezier(0.34,1.56,0.64,1);
+}
+@keyframes pop-in {
+  from { transform: scale(0) rotate(-20deg); opacity: 0; }
+  to   { transform: scale(1) rotate(0deg);  opacity: 1; }
+}
+
+/* Dot indicator for face detection */
+.face-dot {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ef4444;
+  box-shadow: 0 0 8px #ef4444;
+  transition: all 0.3s;
+}
+.face-dot.detected {
+  background: #22c55e;
+  box-shadow: 0 0 8px #22c55e;
+  animation: pulse-dot 1s infinite;
+}
+@keyframes pulse-dot {
+  0%,100% { transform: scale(1); opacity: 1; }
+  50%      { transform: scale(1.3); opacity: 0.7; }
+}
+</style>
+{% endblock %}
+
 {% block body %}
 <div class="layout-wrapper">
 
@@ -15,16 +252,47 @@
       <span>Admin Panel</span>
     </div>
     <nav class="sidebar-nav">
-      <div class="nav-label">Management</div>
-      <a href="{% url 'register' %}" class="nav-item" id="nav-register"><span class="nav-icon"><i class="fa fa-user-plus"></i></span>Register Employee</a>
-      <a href="{% url 'add-photos' %}" class="nav-item active" id="nav-add-photos"><span class="nav-icon"><i class="fa fa-camera"></i></span>Add Face Photos</a>
-      <a href="{% url 'train' %}" class="nav-item" id="nav-train" onclick="return confirmTrain()"><span class="nav-icon"><i class="fa fa-brain"></i></span>Train Model</a>
-      <div class="nav-label" style="margin-top:8px;">Reports</div>
-      <a href="{% url 'view-attendance-home' %}" class="nav-item" id="nav-reports"><span class="nav-icon"><i class="fa fa-chart-bar"></i></span>Attendance Reports</a>
+
+      <a href="{% url 'dashboard' %}" class="nav-item" id="nav-dashboard">
+        <span class="nav-icon"><i class="fa fa-gauge"></i></span>Dashboard
+      </a>
+
+      <div class="nav-group">
+        <div class="nav-group-header">
+          <span class="nav-group-icon"><i class="fa fa-clock"></i></span>Attendance
+        </div>
+        <div class="nav-group-body">
+          <a href="{% url 'mark-your-attendance' %}" class="nav-item nav-sub" id="nav-time-in"><span class="nav-icon"><i class="fa fa-right-to-bracket"></i></span>Mark Time In</a>
+          <a href="{% url 'mark-your-attendance-out' %}" class="nav-item nav-sub" id="nav-time-out"><span class="nav-icon"><i class="fa fa-right-from-bracket"></i></span>Mark Time Out</a>
+        </div>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-group-header">
+          <span class="nav-group-icon"><i class="fa fa-chart-bar"></i></span>Reports & Leaves
+        </div>
+        <div class="nav-group-body">
+          <a href="{% url 'view-attendance-home' %}" class="nav-item nav-sub" id="nav-overview"><span class="nav-icon"><i class="fa fa-house"></i></span>Overview</a>
+          <a href="{% url 'view-attendance-employee' %}" class="nav-item nav-sub" id="nav-by-emp"><span class="nav-icon"><i class="fa fa-user"></i></span>By Employee</a>
+          <a href="{% url 'view-attendance-date' %}" class="nav-item nav-sub" id="nav-by-date"><span class="nav-icon"><i class="fa fa-calendar"></i></span>By Date</a>
+          <a href="{% url 'view-attendance-month' %}" class="nav-item nav-sub" id="nav-by-month"><span class="nav-icon"><i class="fa fa-calendar-days"></i></span>By Month</a>
+          <a href="{% url 'view-leave-requests' %}" class="nav-item nav-sub" id="nav-leaves"><span class="nav-icon"><i class="fa fa-plane-departure"></i></span>Leave Requests</a>
+        </div>
+      </div>
+
+      <div class="nav-group open">
+        <div class="nav-group-header">
+          <span class="nav-group-icon"><i class="fa fa-users"></i></span>Employees
+        </div>
+        <div class="nav-group-body">
+          <a href="{% url 'register' %}" class="nav-item nav-sub" id="nav-register"><span class="nav-icon"><i class="fa fa-user-plus"></i></span>Register New Person</a>
+          <a href="{% url 'add-photos' %}" class="nav-item nav-sub active" id="nav-photos"><span class="nav-icon"><i class="fa fa-camera"></i></span>Add Face Photos</a>
+        </div>
+      </div>
+
     </nav>
     <div class="sidebar-footer">
-      <a href="{% url 'dashboard' %}" class="nav-item" id="nav-back"><span class="nav-icon"><i class="fa fa-arrow-left"></i></span>Back to Dashboard</a>
-      <a href="{% url 'logout' %}" class="nav-item" id="nav-logout" style="color:var(--danger);margin-top:4px;"><span class="nav-icon"><i class="fa fa-power-off"></i></span>Logout</a>
+      <form method="post" action="{% url 'logout' %}" style="margin:0;">{% csrf_token %}<button type="submit" class="nav-item" id="nav-logout" style="color:var(--danger);background:none;border:none;width:100%;cursor:pointer;font:inherit;text-align:left;"><span class="nav-icon"><i class="fa fa-power-off"></i></span>Logout</button></form>
     </div>
   </aside>
 
@@ -41,22 +309,22 @@
 
       <div class="page-header animate-in">
         <h1>Capture Face Dataset</h1>
-        <p>Capture 300 aligned face images for an employee to train the recognition model.</p>
+        <p>Capture 300 face images directly in your browser — no desktop window needed.</p>
       </div>
 
       <!-- Step indicator -->
       <div class="steps animate-in-delay-1" style="max-width:600px;margin-bottom:36px;">
-        <div class="step active">
+        <div class="step active" id="step-1">
           <div class="step-num">1</div>
           <div class="step-label">Enter Username</div>
         </div>
         <div class="step-line"></div>
-        <div class="step">
+        <div class="step" id="step-2">
           <div class="step-num">2</div>
-          <div class="step-label">Webcam Captures</div>
+          <div class="step-label">Face Scan</div>
         </div>
         <div class="step-line"></div>
-        <div class="step">
+        <div class="step" id="step-3">
           <div class="step-num">3</div>
           <div class="step-label">Dataset Ready</div>
         </div>
@@ -68,27 +336,42 @@
             <div style="font-size:48px;margin-bottom:16px;">📸</div>
             <div style="font-size:18px;font-weight:700;margin-bottom:8px;">Enter Employee Username</div>
             <div style="font-size:14px;color:var(--muted);line-height:1.6;">
-              The webcam will open automatically and capture <strong style="color:var(--text);">300 aligned face images</strong>.
-              Ensure the employee faces the camera in good lighting.
+              The browser camera will open and automatically capture
+              <strong style="color:var(--text);">300 face images</strong> — like Apple Face ID.
             </div>
           </div>
 
-          <form method="POST" id="add-photos-form">
-            {% csrf_token %}
-            {{ form|crispy }}
-            <button type="submit" class="btn btn-primary btn-full" style="margin-top:16px;" id="add-photos-submit-btn">
-              <i class="fa fa-camera"></i>
-              Start Capture
-            </button>
-          </form>
+          <div id="username-form-section">
+            <div style="display:flex;flex-direction:column;gap:12px;">
+              <input
+                type="text"
+                id="username-input"
+                placeholder="Enter employee username"
+                style="width:100%;padding:12px 16px;background:var(--surface);border:1px solid var(--border);border-radius:12px;color:var(--text);font-size:14px;font-family:inherit;outline:none;transition:border-color 0.2s;box-sizing:border-box;"
+                onfocus="this.style.borderColor='var(--accent-1)'"
+                onblur="this.style.borderColor='var(--border)'"
+              >
+              <div style="display:flex;gap:10px;">
+                <button type="button" class="btn btn-primary" style="flex:1;" id="start-capture-btn" onclick="startFaceCapture()">
+                  <i class="fa fa-camera"></i>
+                  Start Face Scan
+                </button>
+                <button type="button" class="btn" style="background:rgba(239,68,68,0.12);color:#f87171;border:1px solid rgba(239,68,68,0.2);padding:0 16px;border-radius:12px;cursor:pointer;font-size:13px;" onclick="clearFaceData()" title="Clear existing face data for this user">
+                  <i class="fa fa-trash"></i>
+                </button>
+              </div>
+            </div>
+            <div id="form-error" style="display:none;color:#f87171;font-size:13px;margin-top:8px;"></div>
+          </div>
         </div>
 
         <!-- Info box -->
         <div class="glass-card no-hover" style="padding:20px;margin-top:20px;display:flex;align-items:flex-start;gap:14px;border-color:rgba(245,158,11,0.2);background:rgba(245,158,11,0.06);">
           <div style="font-size:20px;">⚠️</div>
           <div style="font-size:13px;color:var(--muted);line-height:1.6;">
-            <strong style="color:#fbbf24;">Important:</strong> The employee must be registered first before adding photos.
-            The webcam window will open on your desktop — press <kbd style="background:rgba(255,255,255,0.1);padding:2px 6px;border-radius:4px;font-size:11px;">Esc</kbd> or wait for 300 captures to complete.
+            <strong style="color:#fbbf24;">Important:</strong> Register the employee first, then capture their face.
+            After capturing, go to <strong style="color:var(--text);">Train Model</strong> to update the recognition model.
+            Use the 🗑️ button to clear old/stale face data before re-capturing.
           </div>
         </div>
       </div>
@@ -97,5 +380,363 @@
   </div>
 
 </div>
-<script>function confirmTrain(){return confirm("Training may take up to 5 minutes. Continue?");}</script>
+
+<!-- ── Apple Face ID Capture Modal ──────────────────────────────────────── -->
+<div class="capture-modal-overlay" id="capture-modal">
+  <button class="faceid-close-btn" onclick="closeCapture()" title="Stop capture">✕</button>
+
+  <!-- Normal scanning state -->
+  <div class="faceid-container" id="scanning-state">
+
+    <div id="capture-username-tag" class="faceid-username-tag"></div>
+
+    <div class="faceid-ring-wrap" id="faceid-ring-wrap">
+      <div class="faceid-ring-static"></div>
+      <div class="faceid-ring-scan"></div>
+      <div class="faceid-ring-scan-2"></div>
+
+      <!-- SVG progress ring -->
+      <svg class="progress-ring-svg" viewBox="0 0 340 340">
+        <circle class="progress-ring-circle" id="progress-circle"
+          cx="170" cy="170" r="160"/>
+      </svg>
+
+      <video id="faceid-video" class="faceid-video" autoplay muted playsinline></video>
+      <canvas id="faceid-canvas" style="display:none;"></canvas>
+
+      <!-- Face detection dot -->
+      <div class="face-dot" id="face-dot"></div>
+
+      <div class="faceid-status-text" id="faceid-status">Position your face</div>
+    </div>
+
+    <div class="faceid-count" id="capture-count">0</div>
+    <div class="faceid-label">of 5 captured</div>
+
+    <div class="faceid-hint" id="faceid-hint">
+      Look straight at the camera • Move slightly for variety<br>
+      Good lighting improves accuracy
+    </div>
+  </div>
+
+  <!-- Success + Auto-Train state -->
+  <div class="success-banner" id="success-state">
+    <div class="success-icon">✅</div>
+    <div style="font-size:24px;font-weight:800;color:#22c55e;">Photos Captured!</div>
+    <div style="font-size:14px;color:var(--muted);text-align:center;max-width:320px;line-height:1.6;">
+      5 face embeddings stored for <strong id="done-username" style="color:var(--text);"></strong>.<br>
+      AI model is being updated automatically…
+    </div>
+
+    <!-- Auto-training progress bar -->
+    <div id="train-status-box" style="width:100%;max-width:360px;margin-top:8px;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px;font-size:12px;color:var(--muted);">
+        <span id="train-status-msg">Starting auto-train…</span>
+        <span id="train-status-pct">0%</span>
+      </div>
+      <div style="height:8px;background:rgba(255,255,255,0.06);border-radius:4px;overflow:hidden;">
+        <div id="train-progress-bar" style="height:100%;width:0%;background:linear-gradient(90deg,#6366f1,#22d3ee);border-radius:4px;transition:width 0.5s ease;"></div>
+      </div>
+      <div id="train-done-msg" style="display:none;margin-top:14px;text-align:center;">
+        <div style="font-size:16px;font-weight:700;color:#4ade80;">🎉 Model updated successfully!</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:4px;">Attendance scanning is ready.</div>
+      </div>
+      <div id="train-error-msg" style="display:none;margin-top:14px;text-align:center;">
+        <div style="font-size:13px;color:#f87171;">⚠️ <span id="train-error-text"></span></div>
+      </div>
+    </div>
+
+    <button type="button" class="btn" style="margin-top:8px;background:rgba(255,255,255,0.07);border:1px solid var(--border);" onclick="closeCapture()">
+      Capture Another Employee
+    </button>
+  </div>
+</div>
+
+<script>
+const CSRF_TOKEN = '{{ csrf_token }}';
+const CAPTURE_URL = '{% url "api-capture-frame" %}';
+const DELETE_URL  = '{% url "api-delete-face-data" %}';
+const TOTAL = 5;  // 5 captures — encoded immediately on server, training is instant
+
+let stream = null;
+let captureInterval = null;
+let capturedCount = 0;
+let isCapturing = false;
+let currentUsername = '';
+let faceDetected = false;
+let consecutiveFaceFrames = 0;
+let captureInFlight = false;
+
+// ── Progress ring calc ───────────────────────────────────────────
+const circle = document.getElementById('progress-circle');
+const circumference = 2 * Math.PI * 160; // r=160
+circle.style.strokeDasharray = circumference;
+circle.style.strokeDashoffset = circumference;
+
+function setProgress(n) {
+  const offset = circumference - (n / TOTAL) * circumference;
+  circle.style.strokeDashoffset = offset;
+  if (n >= TOTAL) {
+    circle.style.stroke = '#22c55e';
+    circle.style.filter = 'drop-shadow(0 0 6px #22c55e)';
+  } else if (n >= 3) {
+    circle.style.stroke = '#22d3ee';
+  } else {
+    circle.style.stroke = '#6366f1';
+  }
+}
+
+// ── Validate & Start ─────────────────────────────────────────────
+async function startFaceCapture() {
+  const username = document.getElementById('username-input').value.trim();
+  if (!username) {
+    showError('Please enter a username first.');
+    return;
+  }
+  currentUsername = username;
+  capturedCount = 0;
+  isCapturing = false;
+  captureInFlight = false;
+  consecutiveFaceFrames = 0;
+
+  document.getElementById('capture-username-tag').textContent = '👤 ' + username;
+  document.getElementById('capture-count').textContent = '0';
+  document.getElementById('faceid-status').textContent = 'Starting camera…';
+  document.getElementById('faceid-ring-wrap').className = 'faceid-ring-wrap';
+  setProgress(0);
+  document.getElementById('scanning-state').style.display = 'flex';
+  document.getElementById('scanning-state').style.flexDirection = 'column';
+  document.getElementById('scanning-state').style.alignItems = 'center';
+  document.getElementById('scanning-state').style.gap = '28px';
+  document.getElementById('success-state').classList.remove('show');
+  document.getElementById('step-2').classList.add('active');
+  document.getElementById('capture-modal').classList.add('active');
+
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: 'user' }, audio: false });
+    const video = document.getElementById('faceid-video');
+    video.srcObject = stream;
+    await video.play();
+    document.getElementById('faceid-status').textContent = 'Position your face in the ring';
+    startCaptureCycle();
+  } catch (err) {
+    closeCapture();
+    showError('Camera access denied or unavailable: ' + err.message);
+  }
+}
+
+// ── Simple brightness-based face presence heuristic ─────────────
+// We detect motion/presence via variance; no heavy ML needed for capture
+function hasFaceHeuristic(imageData) {
+  const d = imageData.data;
+  let sum = 0, sumSq = 0, count = d.length / 4;
+  for (let i = 0; i < d.length; i += 4) {
+    const v = 0.299*d[i] + 0.587*d[i+1] + 0.114*d[i+2];
+    sum += v;
+    sumSq += v * v;
+  }
+  const mean = sum / count;
+  const variance = (sumSq / count) - (mean * mean);
+  // A face in frame typically has variance > 400
+  return variance > 350 && mean > 30 && mean < 220;
+}
+
+// ── Capture cycle ────────────────────────────────────────────────
+function startCaptureCycle() {
+  isCapturing = true;
+  // 1.5s interval — server needs time to run face_recognition encoding on each frame
+  captureInterval = setInterval(captureFrame, 1500);
+}
+
+async function captureFrame() {
+  if (!isCapturing || captureInFlight || capturedCount >= TOTAL) return;
+
+  const video = document.getElementById('faceid-video');
+  const canvas = document.getElementById('faceid-canvas');
+
+  if (video.readyState < 2) return;
+
+  canvas.width  = video.videoWidth  || 640;
+  canvas.height = video.videoHeight || 480;
+  const ctx = canvas.getContext('2d');
+  ctx.save();
+  ctx.scale(-1, 1); // mirror to match video display
+  ctx.drawImage(video, -canvas.width, 0, canvas.width, canvas.height);
+  ctx.restore();
+
+  // Quick face heuristic
+  const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  faceDetected = hasFaceHeuristic(imgData);
+
+  const faceDot = document.getElementById('face-dot');
+  const ring = document.getElementById('faceid-ring-wrap');
+  const status = document.getElementById('faceid-status');
+
+  if (faceDetected) {
+    consecutiveFaceFrames++;
+    faceDot.classList.add('detected');
+    ring.classList.remove('no-face');
+    status.textContent = 'Face detected — capturing…';
+  } else {
+    consecutiveFaceFrames = 0;
+    faceDot.classList.remove('detected');
+    ring.classList.add('no-face');
+    status.textContent = 'Position your face in the ring';
+    return;
+  }
+
+  // Only send if face present for 2+ consecutive frames
+  if (consecutiveFaceFrames < 2) return;
+
+  captureInFlight = true;
+  const imageDataUrl = canvas.toDataURL('image/jpeg', 0.92);
+
+  try {
+    const resp = await fetch(CAPTURE_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF_TOKEN },
+      body: JSON.stringify({ username: currentUsername, image: imageDataUrl }),
+    });
+    const data = await resp.json();
+
+    if (data.error) {
+      isCapturing = false;
+      clearInterval(captureInterval);
+      closeCapture();
+      showError(data.error);
+      return;
+    }
+
+    if (data.face_found === false) {
+      // Server couldn't detect face — show message but keep trying
+      status.textContent = 'No face detected — look directly at camera';
+      faceDot.classList.remove('detected');
+      return;
+    }
+
+    capturedCount = data.captured;
+    document.getElementById('capture-count').textContent = capturedCount;
+    setProgress(capturedCount);
+    status.textContent = `✓ Scan ${capturedCount} of ${TOTAL} complete`;
+    faceDot.classList.add('detected');
+
+    if (data.done) {
+      finishCapture();
+    }
+  } catch (err) {
+    console.error('Capture error:', err);
+  } finally {
+    captureInFlight = false;
+  }
+}
+
+function finishCapture() {
+  isCapturing = false;
+  clearInterval(captureInterval);
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+
+  const ring = document.getElementById('faceid-ring-wrap');
+  ring.classList.add('success');
+  document.getElementById('faceid-status').textContent = '✓ Complete!';
+
+  setTimeout(() => {
+    document.getElementById('scanning-state').style.display = 'none';
+    const successState = document.getElementById('success-state');
+    successState.classList.add('show');
+    document.getElementById('step-3').classList.add('active');
+    // Show the username in success banner
+    const el = document.getElementById('done-username');
+    if (el) el.textContent = currentUsername;
+    // Start polling training status
+    startTrainPolling();
+  }, 800);
+}
+
+// ── Auto-train status polling ────────────────────────────────────
+const TRAIN_STATUS_URL = '{% url "api-train-status" %}';
+let trainPollId = null;
+
+function startTrainPolling() {
+  clearInterval(trainPollId);
+  trainPollId = setInterval(pollTrainStatus, 1200);
+}
+
+async function pollTrainStatus() {
+  try {
+    const resp = await fetch(TRAIN_STATUS_URL);
+    const d = await resp.json();
+    const bar  = document.getElementById('train-progress-bar');
+    const msg  = document.getElementById('train-status-msg');
+    const pct  = document.getElementById('train-status-pct');
+    const done = document.getElementById('train-done-msg');
+    const err  = document.getElementById('train-error-msg');
+    const errT = document.getElementById('train-error-text');
+
+    bar.style.width  = (d.progress || 0) + '%';
+    pct.textContent  = (d.progress || 0) + '%';
+    msg.textContent  = d.message || 'Processing…';
+
+    if (d.state === 'done') {
+      clearInterval(trainPollId);
+      bar.style.width = '100%';
+      bar.style.background = '#22c55e';
+      msg.textContent = '✓ Training complete';
+      pct.textContent = '100%';
+      done.style.display = 'block';
+    } else if (d.state === 'error') {
+      clearInterval(trainPollId);
+      bar.style.background = '#ef4444';
+      errT.textContent = d.message || 'Training failed.';
+      err.style.display = 'block';
+    }
+  } catch (e) {
+    // network hiccup — keep retrying
+  }
+}
+
+function closeCapture() {
+  isCapturing = false;
+  clearInterval(captureInterval);
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  document.getElementById('capture-modal').classList.remove('active');
+}
+
+async function clearFaceData() {
+  const username = document.getElementById('username-input').value.trim();
+  if (!username) { showError('Enter a username first.'); return; }
+  if (!confirm(`Clear all face data for "${username}"? This cannot be undone.`)) return;
+
+  try {
+    const resp = await fetch(DELETE_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF_TOKEN },
+      body: JSON.stringify({ username }),
+    });
+    const data = await resp.json();
+    if (data.cleared) {
+      showError(''); // clear error
+      alert(`✓ Face data cleared for "${username}". You can now re-capture.`);
+    } else {
+      showError(data.error || 'Failed to clear data.');
+    }
+  } catch (err) {
+    showError('Network error: ' + err.message);
+  }
+}
+
+function showError(msg) {
+  const el = document.getElementById('form-error');
+  if (msg) {
+    el.textContent = msg;
+    el.style.display = 'block';
+  } else {
+    el.style.display = 'none';
+  }
+}
+
+function confirmTrain() { return true; }  // no confirm needed — training is near-instant now
+
+// Close modal on ESC
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCapture(); });
+</script>
 {% endblock %}

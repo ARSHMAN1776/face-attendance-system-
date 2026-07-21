@@ -3,6 +3,108 @@
 
 {% block title %}FaceAtten — Train Model{% endblock %}
 
+{% block extra_head %}
+<style>
+/* ── Training progress UI ──────────────────────────────────────── */
+.train-progress-bar-wrap {
+  width: 100%;
+  height: 10px;
+  background: rgba(255,255,255,0.06);
+  border-radius: 99px;
+  overflow: hidden;
+  margin: 18px 0 10px;
+}
+.train-progress-bar-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #6366f1, #22d3ee);
+  transition: width 0.4s ease;
+  box-shadow: 0 0 10px rgba(99,102,241,0.5);
+}
+.train-progress-bar-fill.done {
+  background: linear-gradient(90deg, #22c55e, #4ade80);
+  box-shadow: 0 0 10px rgba(34,197,94,0.5);
+}
+.train-progress-bar-fill.error {
+  background: linear-gradient(90deg, #ef4444, #f87171);
+  box-shadow: 0 0 10px rgba(239,68,68,0.4);
+}
+
+.train-pct {
+  font-size: 36px;
+  font-weight: 800;
+  background: linear-gradient(135deg, #6366f1, #22d3ee);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  transition: all 0.3s;
+}
+.train-pct.done {
+  background: linear-gradient(135deg, #22c55e, #4ade80);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.train-pct.error {
+  background: linear-gradient(135deg, #ef4444, #f87171);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+.train-msg {
+  font-size: 13px;
+  color: var(--muted);
+  min-height: 20px;
+  transition: color 0.3s;
+}
+.train-msg.done  { color: #4ade80; }
+.train-msg.error { color: #f87171; }
+
+.train-result-box {
+  display: none;
+  padding: 14px 18px;
+  border-radius: 12px;
+  font-size: 13px;
+  margin-top: 16px;
+  line-height: 1.6;
+}
+.train-result-box.success {
+  background: rgba(34,197,94,0.1);
+  border: 1px solid rgba(34,197,94,0.3);
+  color: #4ade80;
+}
+.train-result-box.error {
+  background: rgba(239,68,68,0.08);
+  border: 1px solid rgba(239,68,68,0.3);
+  color: #f87171;
+}
+
+/* Spinning brain while running */
+@keyframes spin-brain {
+  0%   { transform: rotate(0deg) scale(1); }
+  50%  { transform: rotate(10deg) scale(1.05); }
+  100% { transform: rotate(0deg) scale(1); }
+}
+.brain-icon.running {
+  display: inline-block;
+  animation: spin-brain 1s ease-in-out infinite;
+}
+
+/* Stat pills */
+.train-stat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 20px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--muted);
+}
+</style>
+{% endblock %}
+
 {% block body %}
 <div class="layout-wrapper">
 
@@ -14,16 +116,47 @@
       <span>Admin Panel</span>
     </div>
     <nav class="sidebar-nav">
-      <div class="nav-label">Management</div>
-      <a href="{% url 'register' %}" class="nav-item" id="nav-register"><span class="nav-icon"><i class="fa fa-user-plus"></i></span>Register Employee</a>
-      <a href="{% url 'add-photos' %}" class="nav-item" id="nav-add-photos"><span class="nav-icon"><i class="fa fa-camera"></i></span>Add Face Photos</a>
-      <a href="{% url 'train' %}" class="nav-item active" id="nav-train"><span class="nav-icon"><i class="fa fa-brain"></i></span>Train Model</a>
-      <div class="nav-label" style="margin-top:8px;">Reports</div>
-      <a href="{% url 'view-attendance-home' %}" class="nav-item" id="nav-reports"><span class="nav-icon"><i class="fa fa-chart-bar"></i></span>Attendance Reports</a>
+
+      <a href="{% url 'dashboard' %}" class="nav-item" id="nav-dashboard">
+        <span class="nav-icon"><i class="fa fa-gauge"></i></span>Dashboard
+      </a>
+
+      <div class="nav-group">
+        <div class="nav-group-header">
+          <span class="nav-group-icon"><i class="fa fa-clock"></i></span>Attendance
+        </div>
+        <div class="nav-group-body">
+          <a href="{% url 'mark-your-attendance' %}" class="nav-item nav-sub" id="nav-time-in"><span class="nav-icon"><i class="fa fa-right-to-bracket"></i></span>Mark Time In</a>
+          <a href="{% url 'mark-your-attendance-out' %}" class="nav-item nav-sub" id="nav-time-out"><span class="nav-icon"><i class="fa fa-right-from-bracket"></i></span>Mark Time Out</a>
+        </div>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-group-header">
+          <span class="nav-group-icon"><i class="fa fa-chart-bar"></i></span>Reports & Leaves
+        </div>
+        <div class="nav-group-body">
+          <a href="{% url 'view-attendance-home' %}" class="nav-item nav-sub" id="nav-overview"><span class="nav-icon"><i class="fa fa-house"></i></span>Overview</a>
+          <a href="{% url 'view-attendance-employee' %}" class="nav-item nav-sub" id="nav-by-emp"><span class="nav-icon"><i class="fa fa-user"></i></span>By Employee</a>
+          <a href="{% url 'view-attendance-date' %}" class="nav-item nav-sub" id="nav-by-date"><span class="nav-icon"><i class="fa fa-calendar"></i></span>By Date</a>
+          <a href="{% url 'view-attendance-month' %}" class="nav-item nav-sub" id="nav-by-month"><span class="nav-icon"><i class="fa fa-calendar-days"></i></span>By Month</a>
+          <a href="{% url 'view-leave-requests' %}" class="nav-item nav-sub" id="nav-leaves"><span class="nav-icon"><i class="fa fa-plane-departure"></i></span>Leave Requests</a>
+        </div>
+      </div>
+
+      <div class="nav-group open">
+        <div class="nav-group-header">
+          <span class="nav-group-icon"><i class="fa fa-users"></i></span>Employees
+        </div>
+        <div class="nav-group-body">
+          <a href="{% url 'register' %}" class="nav-item nav-sub" id="nav-register"><span class="nav-icon"><i class="fa fa-user-plus"></i></span>Register New Person</a>
+          <a href="{% url 'add-photos' %}" class="nav-item nav-sub" id="nav-photos"><span class="nav-icon"><i class="fa fa-camera"></i></span>Add Face Photos</a>
+        </div>
+      </div>
+
     </nav>
     <div class="sidebar-footer">
-      <a href="{% url 'dashboard' %}" class="nav-item" id="nav-back"><span class="nav-icon"><i class="fa fa-arrow-left"></i></span>Back to Dashboard</a>
-      <a href="{% url 'logout' %}" class="nav-item" id="nav-logout" style="color:var(--danger);margin-top:4px;"><span class="nav-icon"><i class="fa fa-power-off"></i></span>Logout</a>
+      <form method="post" action="{% url 'logout' %}" style="margin:0;">{% csrf_token %}<button type="submit" class="nav-item" id="nav-logout" style="color:var(--danger);background:none;border:none;width:100%;cursor:pointer;font:inherit;text-align:left;"><span class="nav-icon"><i class="fa fa-power-off"></i></span>Logout</button></form>
     </div>
   </aside>
 
@@ -40,57 +173,71 @@
 
       <div class="page-header animate-in">
         <h1>Model Training</h1>
-        <p>Train the SVM classifier on all captured face datasets. This may take up to 5 minutes.</p>
+        <p>Train the SVM classifier on all captured face datasets — runs in the background, page stays responsive.</p>
       </div>
 
       <div class="grid-2 animate-in-delay-1" style="max-width:900px;align-items:start;">
 
-        <!-- Status card -->
+        <!-- Training card -->
         <div class="glass-card no-hover" style="padding:36px;">
           <div style="text-align:center;margin-bottom:28px;">
-            <div style="font-size:56px;margin-bottom:16px;animation:pulse-glow 2s infinite;">🧠</div>
-            <div style="font-size:20px;font-weight:700;margin-bottom:8px;">SVM Classifier</div>
+            <div id="brain-icon" style="font-size:56px;margin-bottom:16px;" class="brain-icon">🧠</div>
+            <div style="font-size:20px;font-weight:700;margin-bottom:4px;">SVM Classifier</div>
             <div style="font-size:13px;color:var(--muted);">Linear SVM trained on 128-dim face embeddings</div>
           </div>
 
-          {% if messages %}
-          <div style="margin-bottom:20px;">
-            {% for message in messages %}
-            <div class="alert alert-{{ message.tags }}">
-              <i class="fa fa-circle-info"></i>{{ message }}
+          <!-- Steps -->
+          <div style="display:flex;flex-direction:column;gap:10px;font-size:13px;color:var(--muted);margin-bottom:24px;">
+            <div class="step-item" id="step-encode" style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--surface);border-radius:10px;border:1px solid var(--border);">
+              <i class="fa fa-circle" style="font-size:8px;color:rgba(255,255,255,0.2);" id="step-encode-icon"></i>
+              <span>Extract 128-dim face embeddings (face_recognition)</span>
             </div>
-            {% endfor %}
-          </div>
-          {% endif %}
-
-          <div style="display:flex;flex-direction:column;gap:12px;font-size:13px;color:var(--muted);margin-bottom:28px;">
-            <div style="display:flex;align-items:center;gap:10px;padding:12px;background:var(--surface);border-radius:10px;border:1px solid var(--border);">
-              <i class="fa fa-check-circle" style="color:var(--success);"></i>
-              Extract 128-dim face embeddings (face_recognition)
+            <div class="step-item" id="step-svm" style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--surface);border-radius:10px;border:1px solid var(--border);">
+              <i class="fa fa-circle" style="font-size:8px;color:rgba(255,255,255,0.2);" id="step-svm-icon"></i>
+              <span>Train Linear SVM classifier (sklearn)</span>
             </div>
-            <div style="display:flex;align-items:center;gap:10px;padding:12px;background:var(--surface);border-radius:10px;border:1px solid var(--border);">
-              <i class="fa fa-check-circle" style="color:var(--success);"></i>
-              Encode class labels (sklearn LabelEncoder)
+            <div class="step-item" id="step-tsne" style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--surface);border-radius:10px;border:1px solid var(--border);">
+              <i class="fa fa-circle" style="font-size:8px;color:rgba(255,255,255,0.2);" id="step-tsne-icon"></i>
+              <span>Generate t-SNE visualisation</span>
             </div>
-            <div style="display:flex;align-items:center;gap:10px;padding:12px;background:var(--surface);border-radius:10px;border:1px solid var(--border);">
-              <i class="fa fa-check-circle" style="color:var(--success);"></i>
-              Train Linear SVM + generate t-SNE visualization
-            </div>
-            <div style="display:flex;align-items:center;gap:10px;padding:12px;background:var(--surface);border-radius:10px;border:1px solid var(--border);">
-              <i class="fa fa-check-circle" style="color:var(--success);"></i>
-              Save model to <code style="font-size:11px;color:var(--accent-2);">svc.sav</code> + <code style="font-size:11px;color:var(--accent-2);">classes.npy</code>
+            <div class="step-item" id="step-save" style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--surface);border-radius:10px;border:1px solid var(--border);">
+              <i class="fa fa-circle" style="font-size:8px;color:rgba(255,255,255,0.2);" id="step-save-icon"></i>
+              <span>Save model to <code style="font-size:11px;color:var(--accent-2);">svc.sav</code> + <code style="font-size:11px;color:var(--accent-2);">classes.npy</code></span>
             </div>
           </div>
 
-          <div class="glass-card no-hover" style="padding:16px;border-color:rgba(245,158,11,0.2);background:rgba(245,158,11,0.06);display:flex;align-items:flex-start;gap:12px;margin-bottom:0;">
-            <i class="fa fa-triangle-exclamation" style="color:#fbbf24;margin-top:2px;"></i>
-            <div style="font-size:12px;color:var(--muted);line-height:1.6;">
-              The server will be unresponsive for up to <strong style="color:#fbbf24;">5 minutes</strong> during training. Do not close the browser.
+          <!-- Progress area -->
+          <div id="progress-area" style="margin-bottom:24px;">
+            <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:4px;">
+              <div class="train-pct" id="train-pct">0%</div>
+              <div style="display:flex;gap:8px;" id="stat-pills">
+                <span class="train-stat-pill" id="pill-processed" style="display:none;">
+                  <i class="fa fa-image"></i> <span id="pill-processed-text">0</span>
+                </span>
+              </div>
             </div>
+            <div class="train-progress-bar-wrap">
+              <div class="train-progress-bar-fill" id="progress-fill"></div>
+            </div>
+            <div class="train-msg" id="train-msg">Ready to train</div>
+          </div>
+
+          <!-- Result box -->
+          <div class="train-result-box" id="result-box"></div>
+
+          <!-- Buttons -->
+          <div style="display:flex;gap:10px;margin-top:20px;">
+            <button type="button" class="btn btn-primary" style="flex:1;" id="train-btn" onclick="startTraining()">
+              <i class="fa fa-brain"></i>
+              <span id="train-btn-text">Start Training</span>
+            </button>
+            <button type="button" class="btn" id="reset-btn" style="display:none;background:rgba(255,255,255,0.07);border:1px solid var(--border);" onclick="resetTraining()">
+              <i class="fa fa-rotate-right"></i> Train Again
+            </button>
           </div>
         </div>
 
-        <!-- Visualization card -->
+        <!-- Visualisation card -->
         <div>
           <div class="glass-card no-hover" style="padding:0;overflow:hidden;">
             <div style="padding:20px 24px;border-bottom:1px solid var(--border);">
@@ -99,6 +246,7 @@
             </div>
             <img src="{% static 'recognition/img/training_visualisation.png' %}"
                  alt="t-SNE visualization"
+                 id="tsne-img"
                  style="width:100%;display:block;"
                  onerror="this.style.display='none';document.getElementById('no-vis').style.display='flex';">
             <div id="no-vis" style="display:none;height:200px;align-items:center;justify-content:center;flex-direction:column;gap:12px;color:var(--muted);">
@@ -109,6 +257,16 @@
               Each color represents one employee's face cluster
             </div>
           </div>
+
+          <!-- Info card -->
+          <div class="glass-card no-hover" style="padding:16px;margin-top:16px;border-color:rgba(245,158,11,0.2);background:rgba(245,158,11,0.06);display:flex;align-items:flex-start;gap:12px;">
+            <i class="fa fa-triangle-exclamation" style="color:#fbbf24;margin-top:2px;"></i>
+            <div style="font-size:12px;color:var(--muted);line-height:1.6;">
+              Training now runs in the <strong style="color:#fbbf24;">background</strong> — the page stays responsive.
+              Do not close this tab until you see <strong style="color:#fbbf24;">Training Complete</strong>.
+              With ~600 images this takes <strong style="color:var(--text);">5–8 minutes</strong>.
+            </div>
+          </div>
         </div>
 
       </div>
@@ -117,4 +275,196 @@
   </div>
 
 </div>
+
+<script>
+const CSRF_TOKEN   = '{{ csrf_token }}';
+const TRAIN_URL    = '{% url "train" %}';
+const STATUS_URL   = '{% url "api-train-status" %}';
+
+let pollInterval = null;
+let trainState   = 'idle';
+
+// Check if training is already running when page loads
+window.addEventListener('DOMContentLoaded', () => {
+  fetch(STATUS_URL)
+    .then(r => r.json())
+    .then(data => {
+      if (data.state === 'running') {
+        setUIRunning();
+        startPolling();
+      } else if (data.state === 'done') {
+        applyStatus(data);
+      } else if (data.state === 'error') {
+        applyStatus(data);
+      }
+    })
+    .catch(() => {});
+});
+
+async function startTraining() {
+  if (trainState === 'running') return;
+
+  setUIRunning();
+
+  try {
+    const resp = await fetch(TRAIN_URL, {
+      method: 'POST',
+      headers: { 'X-CSRFToken': CSRF_TOKEN, 'Content-Type': 'application/json' },
+    });
+    const data = await resp.json();
+
+    if (!data.started) {
+      // Already running
+      startPolling();
+      return;
+    }
+  } catch (err) {
+    setUIError('Failed to start training: ' + err.message);
+    return;
+  }
+
+  startPolling();
+}
+
+function startPolling() {
+  clearInterval(pollInterval);
+  pollInterval = setInterval(pollStatus, 1500);
+}
+
+async function pollStatus() {
+  try {
+    const resp = await fetch(STATUS_URL);
+    const data = await resp.json();
+    applyStatus(data);
+
+    if (data.state === 'done' || data.state === 'error') {
+      clearInterval(pollInterval);
+    }
+  } catch (e) {
+    // network blip — keep polling
+  }
+}
+
+function applyStatus(data) {
+  const pct  = data.progress || 0;
+  const fill = document.getElementById('progress-fill');
+  const pctEl= document.getElementById('train-pct');
+  const msgEl= document.getElementById('train-msg');
+  const result= document.getElementById('result-box');
+  const brain = document.getElementById('brain-icon');
+
+  pctEl.textContent = pct + '%';
+  fill.style.width  = pct + '%';
+  msgEl.textContent = data.message || '';
+
+  if (data.total > 0) {
+    document.getElementById('pill-processed').style.display = 'inline-flex';
+    document.getElementById('pill-processed-text').textContent =
+      `${data.processed} / ${data.total} images`;
+  }
+
+  // Step indicators
+  if (pct >= 5)  setStep('step-encode', 'running');
+  if (pct >= 86) { setStep('step-encode', 'done'); setStep('step-svm', 'running'); }
+  if (pct >= 90) { setStep('step-svm', 'done'); setStep('step-tsne', 'running'); }
+  if (pct >= 96) { setStep('step-tsne', 'done'); setStep('step-save', 'running'); }
+  if (pct >= 100){ setStep('step-save', 'done'); }
+
+  if (data.state === 'done') {
+    trainState = 'done';
+    fill.classList.add('done');
+    pctEl.classList.add('done');
+    msgEl.classList.add('done');
+    brain.classList.remove('running');
+    brain.textContent = '✅';
+    result.className = 'train-result-box success';
+    result.innerHTML = '<i class="fa fa-check-circle"></i> <strong>Training Complete!</strong><br>' + (data.result || '');
+    result.style.display = 'block';
+    document.getElementById('train-btn').style.display = 'none';
+    document.getElementById('reset-btn').style.display = 'block';
+    // Reload t-SNE image with cache-buster
+    const img = document.getElementById('tsne-img');
+    img.src = img.src.split('?')[0] + '?t=' + Date.now();
+    img.style.display = 'block';
+    document.getElementById('no-vis').style.display = 'none';
+
+  } else if (data.state === 'error') {
+    trainState = 'error';
+    fill.classList.add('error');
+    pctEl.classList.add('error');
+    msgEl.classList.add('error');
+    brain.classList.remove('running');
+    brain.textContent = '❌';
+    result.className = 'train-result-box error';
+    result.innerHTML = '<i class="fa fa-circle-xmark"></i> <strong>Error:</strong> ' + data.message;
+    result.style.display = 'block';
+    document.getElementById('train-btn').style.display = 'none';
+    document.getElementById('reset-btn').style.display = 'block';
+  }
+}
+
+function setStep(id, state) {
+  const el   = document.getElementById(id);
+  const icon = document.getElementById(id + '-icon');
+  if (!el) return;
+  if (state === 'running') {
+    el.style.borderColor = 'rgba(99,102,241,0.4)';
+    el.style.background  = 'rgba(99,102,241,0.08)';
+    icon.className = 'fa fa-spinner fa-spin';
+    icon.style.color = '#6366f1';
+  } else if (state === 'done') {
+    el.style.borderColor = 'rgba(34,197,94,0.4)';
+    el.style.background  = 'rgba(34,197,94,0.06)';
+    icon.className = 'fa fa-check-circle';
+    icon.style.color = '#22c55e';
+    icon.style.fontSize = '13px';
+  }
+}
+
+function setUIRunning() {
+  trainState = 'running';
+  document.getElementById('brain-icon').classList.add('running');
+  document.getElementById('train-btn').disabled = true;
+  document.getElementById('train-btn-text').textContent = 'Training in background…';
+  document.getElementById('train-msg').textContent = 'Starting…';
+  document.getElementById('result-box').style.display = 'none';
+  document.getElementById('progress-fill').className = 'train-progress-bar-fill';
+  document.getElementById('train-pct').className = 'train-pct';
+  document.getElementById('train-msg').className = 'train-msg';
+}
+
+function setUIError(msg) {
+  trainState = 'idle';
+  document.getElementById('brain-icon').classList.remove('running');
+  document.getElementById('brain-icon').textContent = '❌';
+  document.getElementById('train-btn').disabled = false;
+  document.getElementById('train-btn-text').textContent = 'Start Training';
+  document.getElementById('train-msg').textContent = msg;
+  document.getElementById('train-msg').className = 'train-msg error';
+}
+
+function resetTraining() {
+  trainState = 'idle';
+  document.getElementById('brain-icon').textContent = '🧠';
+  document.getElementById('brain-icon').classList.remove('running');
+  document.getElementById('train-pct').textContent = '0%';
+  document.getElementById('train-pct').className = 'train-pct';
+  document.getElementById('progress-fill').style.width = '0%';
+  document.getElementById('progress-fill').className = 'train-progress-bar-fill';
+  document.getElementById('train-msg').textContent = 'Ready to train again';
+  document.getElementById('train-msg').className = 'train-msg';
+  document.getElementById('result-box').style.display = 'none';
+  document.getElementById('train-btn').disabled = false;
+  document.getElementById('train-btn').style.display = 'block';
+  document.getElementById('train-btn-text').textContent = 'Start Training';
+  document.getElementById('reset-btn').style.display = 'none';
+  document.getElementById('pill-processed').style.display = 'none';
+  ['step-encode','step-svm','step-tsne','step-save'].forEach(id => {
+    const el = document.getElementById(id);
+    const ic = document.getElementById(id+'-icon');
+    if (el) { el.style.borderColor=''; el.style.background=''; }
+    if (ic) { ic.className='fa fa-circle'; ic.style.color='rgba(255,255,255,0.2)'; ic.style.fontSize='8px'; }
+  });
+}
+</script>
 {% endblock %}
