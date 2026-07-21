@@ -241,8 +241,24 @@ Set these environment variables for production:
 | `DJANGO_SECRET_KEY` | insecure dev key | **Also the biometric encryption key** — set and keep stable |
 | `DJANGO_DEBUG` | `True` | Set to `False` in production |
 | `DJANGO_ALLOWED_HOSTS` | `127.0.0.1,localhost` | Comma-separated allowed hosts |
+| `DB_ENGINE` | _(unset → SQLite)_ | Set to `postgresql` to use PostgreSQL |
+| `DB_NAME` / `DB_USER` / `DB_PASSWORD` / `DB_HOST` / `DB_PORT` | — | PostgreSQL connection details |
+
+Settings are loaded from a `.env` file automatically (see [`.env.example`](Attendance-System-Using-Face-Recognition/.env.example)). Copy it to `.env` and fill in your values.
+
+When `DJANGO_DEBUG=False`, production security (HTTPS redirect, secure cookies, HSTS, XSS/clickjacking protection) is enabled automatically.
 
 > ⚠️ Because embeddings are encrypted with a key derived from `SECRET_KEY`, changing the key will make previously stored face data undecryptable. Keep it consistent, or re-capture faces after a key change.
+
+---
+
+## Deployment
+
+For hosting on a real production server (PostgreSQL, Gunicorn, HTTPS), see the full **[Deployment Guide](Attendance-System-Using-Face-Recognition/DEPLOYMENT.md)**. Install production dependencies with:
+
+```cmd
+pip install -r requirements.txt -r requirements-prod.txt
+```
 
 ---
 
@@ -257,7 +273,7 @@ pre-commit install
 
 Includes **black**, **isort**, **flake8**, **mypy**, **bandit** (security), and **pytest / pytest-django**.
 
-Run the test suite:
+The project ships with a test suite (`recognition/tests.py`) covering access control, model integrity, the leave workflow, and helper functions. Run it with:
 ```cmd
 python manage.py test
 ```
